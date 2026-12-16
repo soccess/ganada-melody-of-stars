@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ko" data-theme="dawn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a20" />
+  <meta name="description" content="가나다: 별의 가락 — 흩어진 한글 자모 마흔 개를 별자리로 되돌리는 소리의 퍼즐. GANADA: Melody of the Stars." />
+  <title>가나다: 별의 가락</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101232'/%3E%3Cpath d='M32 8l5.5 18.5L56 32l-18.5 5.5L32 56l-5.5-18.5L8 32l18.5-5.5z' fill='%23ffd98a'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app" data-screen="home" data-mode="home" data-theme="dawn" data-paused="false">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+
+  <!-- ============================== HOME ============================== -->
+  <section class="screen active" id="screen-home" data-screen="home" aria-hidden="false">
+    <header class="home-top">
+      <div class="brand">
+        <span class="brand-glyph" aria-hidden="true">✦</span>
+        <span data-i18n="brand.engine">가락 엔진</span>
+        <i aria-hidden="true">×</i>
+        <span data-i18n="brand.credit">Game-Anything</span>
+      </div>
+      <div class="home-tools">
+        <button id="btn-locale" class="chip-btn" type="button" data-ga-locale-switch data-i18n-aria="aria.language">
+          <span class="chip-globe" aria-hidden="true">◎</span><span id="btn-locale-label">한국어</span>
+        </button>
+        <button id="btn-sound-home" class="icon-btn" type="button" data-i18n-aria="aria.sound"></button>
+      </div>
+    </header>
+
+    <div class="home-hero">
+      <p class="hero-kicker"><span data-i18n="home.kicker">훈민정음의 별자리</span></p>
+      <h1 class="logo" aria-label="가나다">
+        <span class="logo-ch" style="--i:0">가</span>
+        <span class="logo-ch" style="--i:1">나</span>
+        <span class="logo-ch" style="--i:2">다</span>
+      </h1>
+      <p class="logo-sub" data-i18n="home.sub">별의 가락</p>
+      <p class="logo-en" data-i18n="home.en">GANADA · MELODY OF THE STARS</p>
+      <p class="hero-desc" data-i18n="home.desc"></p>
+    </div>
+
+    <nav class="home-menu" id="home-menu" data-i18n-aria="home.menuLabel">
+      <button class="menu-card primary" type="button" data-go="story">
+        <span class="menu-icon" data-icon="book"></span>
+        <span class="menu-text">
+          <span class="menu-title" data-i18n="menu.story.title"></span>
+          <span class="menu-desc" data-i18n="menu.story.desc"></span>
+          <span class="menu-cta"><span id="home-story-cta"></span><i class="arrow" data-icon="arrow"></i></span>
+        </span>
+        <span class="menu-badge" id="home-story-badge"></span>
+      </button>
+      <button class="menu-card" type="button" data-go="endless">
+        <span class="menu-icon" data-icon="infinity"></span>
+        <span class="menu-text">
+          <span class="menu-title" data-i18n="menu.endless.title"></span>
+          <span class="menu-desc" data-i18n="menu.endless.desc"></span>
+          <span class="menu-cta"><span id="home-endless-cta"></span><i class="arrow" data-icon="arrow"></i></span>
+        </span>
+        <span class="menu-badge" id="home-endless-badge"></span>
+      </button>
+      <button class="menu-card" type="button" data-go="daily">
+        <span class="menu-icon" data-icon="sun"></span>
+        <span class="menu-text">
+          <span class="menu-title" data-i18n="menu.daily.title"></span>
+          <span class="menu-desc" data-i18n="menu.daily.desc"></span>
+          <span class="menu-cta"><span id="home-daily-cta"></span><i class="arrow" data-icon="arrow"></i></span>
+        </span>
+        <span class="menu-badge" id="home-daily-badge"></span>
+      </button>
+      <button class="menu-card" type="button" data-go="practice">
+        <span class="menu-icon" data-icon="spark"></span>
+        <span class="menu-text">
+          <span class="menu-title" data-i18n="menu.practice.title"></span>
+          <span class="menu-desc" data-i18n="menu.practice.desc"></span>
+          <span class="menu-cta"><span id="home-practice-cta"></span><i class="arrow" data-icon="arrow"></i></span>
+        </span>
+        <span class="menu-badge"></span>
+      </button>
+      <button class="menu-card" type="button" data-go="chart">
+        <span class="menu-icon" data-icon="star"></span>
+        <span class="menu-text">
+          <span class="menu-title" data-i18n="menu.chart.title"></span>
+          <span class="menu-desc" data-i18n="menu.chart.desc"></span>
+          <span class="menu-cta"><span id="home-chart-cta"></span><i class="arrow" data-icon="arrow"></i></span>
+        </span>
+        <span class="menu-badge"></span>
+      </button>
+    </nav>
+
+    <footer class="home-foot">
+      <span class="foot-keys" data-i18n="home.foot"></span>
+      <span class="foot-engine"><span id="foot-engine-version"></span> · <span data-i18n="footer.built"></span></span>
+    </footer>
+  </section>
+
+  <!-- ============================== STORY ============================== -->
+  <section class="screen sub-screen" id="screen-story" data-screen="story" aria-hidden="true">
+    <header class="sub-head">
+      <button class="btn ghost back-btn" id="btn-story-back" type="button" data-i18n-aria="nav.back"><span class="btn-ic" data-icon="back"></span><span data-i18n="nav.back"></span></button>
+      <div class="sub-heading">
+        <p class="m-kicker" data-i18n="story.kicker"></p>
+        <h2 data-i18n="story.title"></h2>
+        <p class="sub-desc" data-i18n="story.desc"></p>
+      </div>
+      <div class="sub-stat">
+        <span class="star on" aria-hidden="true" data-icon="star"></span>
+        <div><small data-i18n="story.totalStars"></small><strong><span id="story-total-stars">0</span> / <span id="story-max-stars">42</span></strong></div>
+      </div>
+    </header>
+    <div class="story-grid" id="story-path"></div>
+  </section>
+
+  <!-- ============================== PRACTICE ============================== -->
+  <section class="screen sub-screen" id="screen-practice" data-screen="practice" aria-hidden="true">
+    <header class="sub-head">
+      <button class="btn ghost back-btn" id="btn-practice-back" type="button" data-i18n-aria="nav.back"><span class="btn-ic" data-icon="back"></span><span data-i18n="nav.back"></span></button>
+      <div class="sub-heading">
+        <p class="m-kicker" data-i18n="practice.kicker"></p>
+        <h2 data-i18n="practice.title"></h2>
+        <p class="sub-desc" data-i18n="practice.desc"></p>
+      </div>
+    </header>
+    <div class="practice-layout">
+      <div class="practice-main">
+        <h3 class="section-label" data-i18n="practice.setsTitle"></h3>
+        <div class="practice-sets" id="practice-sets"></div>
+      </div>
+      <aside class="practice-options">
+        <h3 class="section-label" data-i18n="practice.optionsTitle"></h3>
+        <div class="opt-block">
+          <span class="opt-label" data-i18n="practice.difficulty"></span>
+          <div class="diff-list" id="practice-diffs" role="radiogroup"></div>
+        </div>
+        <div class="opt-block guide-row">
+          <div class="opt-text">
+            <span class="opt-label" data-i18n="practice.guide"></span>
+            <p data-i18n="practice.guideDesc"></p>
+          </div>
+          <button class="switch" id="btn-guide-toggle" type="button" role="switch" aria-checked="false"><i></i></button>
+        </div>
+        <div class="selected-box">
+          <small data-i18n="practice.selected"></small>
+          <strong id="practice-selected-name"></strong>
+          <div class="selected-glyphs" id="practice-selected-glyphs"></div>
+        </div>
+        <button class="btn primary big" id="btn-practice-start" type="button"><span data-i18n="practice.start"></span><span class="btn-ic" data-icon="arrow"></span></button>
+        <button class="btn ghost wide" id="btn-practice-chart" type="button"><span class="btn-ic" data-icon="book"></span><span data-i18n="actions.openChart"></span></button>
+        <p class="hints-note" data-i18n="practice.hintsNote"></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================== PLAY ============================== -->
+  <section class="screen" id="screen-play" data-screen="play" aria-hidden="true">
+    <header id="hud" data-ga-hud>
+      <div class="hud-left">
+        <button id="btn-pause" class="icon-btn" type="button" data-i18n-aria="aria.pause"></button>
+        <div class="hud-heading">
+          <span class="hud-act" id="hud-act-label"></span>
+          <strong class="hud-title" id="hud-act-title"></strong>
+        </div>
+        <span class="hud-verse" id="hud-verse-label"></span>
+      </div>
+      <div class="hud-center">
+        <div class="hud-stat score-box"><span class="lbl" data-i18n="hud.score"></span><strong id="hud-score">0</strong></div>
+        <div class="hud-stat combo" id="hud-combo-box">
+          <span class="lbl" data-i18n="hud.combo"></span>
+          <strong id="hud-combo">×1.0</strong>
+          <div class="combo-track"><i id="hud-combo-fill"></i></div>
+        </div>
+        <div class="hud-stat hearts" id="hud-hearts" hidden></div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-hint" class="pill-btn" type="button">
+          <span class="pill-icon" data-icon="hint"></span>
+          <span class="pill-label" data-i18n="actions.hint"></span>
+          <b id="hud-hints">3</b>
+        </button>
+      </div>
+      <div class="hud-progress"><i id="hud-progress-fill"></i></div>
+    </header>
+
+    <main id="board-area">
+      <div id="board-wrap" data-ga-world-surface>
+        <div id="loom" role="group"></div>
+      </div>
+      <div id="cheatsheet" hidden></div>
+    </main>
+
+    <div id="coach" class="coach" role="status" aria-live="polite"></div>
+
+    <footer id="hand">
+      <div class="hand-side left">
+        <div class="echo" id="echo">
+          <span class="echo-title" data-i18n="echo.title"></span>
+          <div class="echo-line" id="echo-line"></div>
+        </div>
+      </div>
+      <div class="hand-core">
+        <span class="hand-cap" data-i18n="hand.label"></span>
+        <button id="active-tile" class="active-tile" type="button">
+          <span class="ring"></span><span class="ring ring2"></span>
+          <span class="glyph" id="active-glyph"></span>
+        </button>
+      </div>
+      <div class="hand-side right">
+        <div class="next">
+          <span class="next-title" data-i18n="hand.next"></span>
+          <div id="next-queue"></div>
+        </div>
+      </div>
+    </footer>
+  </section>
+
+  <div id="fx-layer" aria-hidden="true"></div>
+  <div id="drag-ghost" hidden aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+</div>
+
+<script src="../engine/garak-core.js"></script>
+<script src="../engine/garak-dom.js"></script>
+<script src="../engine/garak-i18n.js"></script>
+<script src="../engine/garak-save.js"></script>
+<script src="../engine/garak-canvas.js"></script>
+<script src="../engine/garak-sky.js"></script>
+<script src="../engine/garak-audio.js"></script>
+<script src="../engine/garak-pointer.js"></script>
+<script src="../engine/garak-ga-bridge.js"></script>
+<script src="data/hangul.js"></script>
+<script src="i18n/bundle.js"></script>
+<script src="rules.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

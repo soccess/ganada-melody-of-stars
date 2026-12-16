@@ -1,0 +1,352 @@
+{
+  "meta": {
+    "title": "가나다: 별의 가락"
+  },
+  "brand": {
+    "engine": "가락 엔진",
+    "credit": "Game-Anything"
+  },
+  "home": {
+    "kicker": "훈민정음의 별자리",
+    "sub": "별의 가락",
+    "en": "GANADA · MELODY OF THE STARS",
+    "desc": "흩어진 한글 자모 마흔 개를 제 별자리로 되돌려 소리의 가락을 완성하세요. 닿소리와 홀소리, 쌍자음과 겹모음이 별이 되어 하늘에 오릅니다.",
+    "menuLabel": "별자리 선택",
+    "foot": "드래그 · 클릭 · ← → Enter · H 속삭임 · Esc 멈춤"
+  },
+  "menu": {
+    "story": {
+      "title": "이야기",
+      "desc": "여섯 막의 별자리를 따라 자모의 순서를 되찾아요.",
+      "cta": "이야기 시작",
+      "continue": "이어서 부르기"
+    },
+    "endless": {
+      "title": "무한의 가락",
+      "desc": "세 개의 생명 별을 지키며 끝없이 이어지는 가락.",
+      "cta": "도전하기"
+    },
+    "daily": {
+      "title": "오늘의 별",
+      "desc": "매일 바뀌는 세 개의 가락, 오늘의 별자리.",
+      "cta": "오늘의 별",
+      "done": "오늘 완성!"
+    },
+    "practice": {
+      "title": "연습의 뜰",
+      "desc": "원하는 글자 묶음과 난이도로 자유롭게.",
+      "cta": "연습하기"
+    },
+    "chart": {
+      "title": "순서 도감",
+      "desc": "닿소리와 홀소리의 순서를 한눈에.",
+      "cta": "펼쳐 보기"
+    }
+  },
+  "nav": {
+    "back": "돌아가기",
+    "home": "홈으로"
+  },
+  "hud": {
+    "score": "빛",
+    "combo": "조화",
+    "hint": "별의 속삭임",
+    "hearts": "생명 별"
+  },
+  "hand": {
+    "label": "떨어진 별",
+    "next": "다음 별"
+  },
+  "echo": {
+    "title": "이웃의 소리",
+    "start": "처음",
+    "end": "끝"
+  },
+  "coach": {
+    "miss": "다시 살펴보세요 — {ch}의 자리는 {left} ··· ★ ··· {right}",
+    "missEndless": "생명 별 하나가 꺼졌어요 — {ch}의 자리는 {left} ··· ★ ··· {right}",
+    "hint": "{n}번째 자리에 별이 내려앉았어요.",
+    "hintNone": "더 이상 속삭일 수 없어요.",
+    "locked": "이전 별자리를 완성하면 열려요.",
+    "copied": "결과를 복사했어요!",
+    "guideOn": "순서 미리보기를 폈어요.",
+    "guideOff": "순서 미리보기를 접었어요.",
+    "comboBreak": "조화가 끊겼어요"
+  },
+  "actions": {
+    "pause": "일시정지",
+    "resume": "계속하기",
+    "restart": "다시 부르기",
+    "home": "홈으로",
+    "next": "다음 가락",
+    "nextAct": "다음 막으로",
+    "close": "닫기",
+    "start": "가락 시작",
+    "hint": "별의 속삭임",
+    "share": "결과 나누기",
+    "retry": "다시 도전",
+    "again": "다시 부르기",
+    "back": "돌아가기",
+    "backHome": "홈으로",
+    "openChart": "순서 도감 보기",
+    "giveUp": "그만두기"
+  },
+  "mode": {
+    "story": "이야기",
+    "endless": "무한의 가락",
+    "daily": "오늘의 별",
+    "practice": "연습의 뜰",
+    "mixed": "수련"
+  },
+  "wave": {
+    "1": "첫째 가락",
+    "2": "둘째 가락",
+    "3": "셋째 가락"
+  },
+  "group": {
+    "cons": "닿소리 19",
+    "vowels": "홀소리 21"
+  },
+  "acts": {
+    "1": {
+      "title": "여명의 자음",
+      "sub": "닿소리 · 기본 14자",
+      "flavor": "해가 트는 자리에서 열네 닿소리가 깨어난다. ㄱ에서 ㅎ까지, 소리의 순서를 따라 첫 별자리를 이어라."
+    },
+    "2": {
+      "title": "바람의 모음",
+      "sub": "홀소리 · 기본 10자",
+      "flavor": "하늘을 가로지르는 바람이 열 개의 홀소리를 실어 온다. ㅏ에서 ㅣ까지, 숨결의 순서로 별을 놓아라."
+    },
+    "3": {
+      "title": "쌍성의 자음",
+      "sub": "닿소리 · 홑소리와 쌍소리 19자",
+      "flavor": "홑소리 곁에 쌍둥이 별이 내려앉는다. ㄲ·ㄸ·ㅃ·ㅆ·ㅉ은 제 어미 곁을 지킨다."
+    },
+    "4": {
+      "title": "겹빛의 모음",
+      "sub": "홀소리 · 홑소리와 겹소리 21자",
+      "flavor": "두 빛이 겹쳐 새로운 빛이 된다. ㅐ·ㅒ·ㅔ·ㅖ… 겹모음은 제 뿌리 곁에서 빛난다."
+    },
+    "5": {
+      "title": "마흔 개의 별",
+      "sub": "닿소리 19 + 홀소리 21 · 온전한 순서",
+      "flavor": "마흔 개의 별이 한자리에 모였다. 닿소리 열아홉, 홀소리 스물한. 온전한 가락을 완성하라."
+    },
+    "6": {
+      "title": "가나다의 노래",
+      "sub": "음절 · 가에서 하까지 14자",
+      "flavor": "흩어진 자모가 모여 음절이 된다. 가나다라마바사— 새벽을 여는 노래를 완성하라."
+    }
+  },
+  "sets": {
+    "cons-plain": {
+      "name": "기본 자음 14",
+      "desc": "ㄱ부터 ㅎ까지 홑소리 열네 개",
+      "tag": "14자"
+    },
+    "vowels-plain": {
+      "name": "기본 모음 10",
+      "desc": "ㅏ부터 ㅣ까지 홑소리 열 개",
+      "tag": "10자"
+    },
+    "cons-all": {
+      "name": "자음 19 · 쌍자음",
+      "desc": "홑소리와 쌍소리 열아홉 개",
+      "tag": "19자"
+    },
+    "vowels-all": {
+      "name": "모음 21 · 겹모음",
+      "desc": "홑소리와 겹소리 스물한 개",
+      "tag": "21자"
+    },
+    "jamo-40": {
+      "name": "마흔 글자 · 자음+모음",
+      "desc": "닿소리 19와 홀소리 21, 온전한 순서",
+      "tag": "40자"
+    },
+    "syllables": {
+      "name": "음절 14 · 가~하",
+      "desc": "가나다라마바사아자차카타파하",
+      "tag": "14자"
+    }
+  },
+  "story": {
+    "kicker": "이야기",
+    "title": "별자리 지도",
+    "desc": "여섯 막의 별자리를 차례로 밝혀 온전한 가락을 완성하세요. 한 막을 완성하면 다음 별자리가 열립니다.",
+    "totalStars": "모은 별",
+    "locked": "이전 별자리를 완성하면 열려요",
+    "cleared": "완성",
+    "play": "가락 펼치기",
+    "start": "이 가락 부르기",
+    "starsOf": "{a} / {b} 별",
+    "waveInfo": "씨앗 별 {anchors} · 채울 별 {place}",
+    "actLabel": "제{n}막",
+    "seedNote": "씨앗 별이 모두 홑소리예요"
+  },
+  "intro": {
+    "start": "가락 시작",
+    "info": "씨앗 별 {anchors}개 · 채울 별 {place}개",
+    "storyTip": "이웃의 소리를 떠올리며 떨어진 별을 제자리에 놓으세요.",
+    "endlessTip": "한 가락을 완성하면 생명 별 하나가 되살아납니다.",
+    "dailyTip": "세 가락을 모두 완성하면 오늘의 별이 빛납니다.",
+    "practiceTip": "속삭임은 얼마든지 부를 수 있어요. 순서 미리보기도 켜고 끌 수 있습니다.",
+    "hintsInfo": "속삭임 {n}번",
+    "hintsUnlimited": "속삭임 무한",
+    "heartsInfo": "생명 별 {n}개",
+    "versesInfo": "가락 {n}개",
+    "dailyTitle": "오늘의 별",
+    "dailyDate": "{date} · 세 개의 가락",
+    "endlessTitle": "무한의 가락",
+    "practiceTitle": "연습의 뜰",
+    "endlessDesc": "세 개의 생명 별을 지키며 끝없이 이어지는 가락.",
+    "practiceGuide": "순서 미리보기를 펼친 채로 연습합니다.",
+    "ready": "준비되셨나요?"
+  },
+  "practice": {
+    "kicker": "연습",
+    "title": "연습의 뜰",
+    "desc": "글자 묶음과 씨앗 별의 수를 고르고, 원하는 만큼 가락을 불러 보세요.",
+    "setsTitle": "글자 묶음",
+    "optionsTitle": "연습 설정",
+    "difficulty": "씨앗 별의 수",
+    "diff": {
+      "easy": {
+        "name": "넉넉히",
+        "desc": "씨앗 별이 절반 가까이 놓여 있어요."
+      },
+      "normal": {
+        "name": "보통",
+        "desc": "씨앗 사이로 별을 채워요."
+      },
+      "hard": {
+        "name": "씨앗 둘",
+        "desc": "씨앗 별 단 두 개, 순서를 온전히 떠올려요."
+      }
+    },
+    "guide": "순서 미리보기",
+    "guideOn": "펼침",
+    "guideOff": "접힘",
+    "guideDesc": "가락을 부르는 동안 글자 순서를 함께 보여줘요.",
+    "selected": "선택한 묶음",
+    "start": "가락 시작",
+    "hintsNote": "연습에서는 속삭임을 얼마든지 쓸 수 있어요."
+  },
+  "chart": {
+    "kicker": "도감",
+    "title": "순서 도감",
+    "desc": "훈민정음과 한글 맞춤법이 세운 현대 한글 자모의 순서입니다. 쌍소리와 겹소리는 제 어미 곁에 자리를 잡습니다.",
+    "consTitle": "닿소리 · 자음 19",
+    "consPlain": "홑소리 14",
+    "consDouble": "쌍소리 5",
+    "vowelsTitle": "홀소리 · 모음 21",
+    "vowelsPlain": "홑소리 10",
+    "vowelsCompound": "겹소리 11",
+    "syllTitle": "음절 14 · 가에서 하까지",
+    "ruleDouble": "쌍소리는 제 홑소리 바로 뒤에 옵니다. (ㄱ 다음에 ㄲ, ㄷ 다음에 ㄸ …)",
+    "ruleCompound": "겹모음은 제 뿌리 홑모음 곁에 옵니다. (ㅏ 다음에 ㅐ, ㅗ 다음에 ㅘ·ㅙ·ㅚ …)",
+    "mnemonicTitle": "노래로 외우기",
+    "mnemonicConsLabel": "닿소리",
+    "mnemonicCons": "가나다라마바사 · 아자차카타파하",
+    "mnemonicVowelsLabel": "홑소리",
+    "mnemonicVowels": "아야어여오요우유으이",
+    "mnemonicSyllLabel": "음절",
+    "mnemonicSyll": "가나다라마바사아자차카타파하",
+    "mnemonicHint": "입에 붙는 노래로 순서를 떠올려 보세요. 첫소리만 떼면 ㄱㄴㄷㄹㅁㅂㅅ · ㅇㅈㅊㅋㅌㅍㅎ, ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ가 됩니다."
+  },
+  "pause": {
+    "title": "잠시 멈춤",
+    "desc": "별자리가 숨을 고릅니다.",
+    "music": "음악",
+    "sfx": "효과음",
+    "language": "언어",
+    "howto": "노는 법",
+    "giveUp": "그만두기",
+    "resume": "계속하기",
+    "restart": "이 가락 다시 부르기"
+  },
+  "result": {
+    "winTitle": "가락을 완성했습니다",
+    "finaleTitle": "여명이 밝았습니다",
+    "finaleDesc": "마흔 개의 별이 제자리를 찾고, 가나다의 노래가 하늘을 채웁니다.",
+    "endlessTitle": "가락이 잦아들었습니다",
+    "endlessDesc": "생명 별이 모두 꺼졌어요. 그러나 가락은 다시 시작될 수 있습니다.",
+    "dailyTitle": "오늘의 별을 완성했습니다",
+    "dailyDesc": "세 개의 가락이 오늘의 별자리가 되었습니다. 내일 새로운 가락이 찾아와요.",
+    "practiceTitle": "한 가락 완성!",
+    "practiceNext": "다음 가락이 이어집니다…",
+    "score": "빛",
+    "accuracy": "정확도",
+    "maxCombo": "최고 조화",
+    "mistakes": "실수",
+    "hints": "속삭임",
+    "verses": "완성한 가락",
+    "stars": "별",
+    "perfect": "무결의 가락",
+    "silent": "고요 보너스 +{n}",
+    "perfectBonus": "무결 보너스 +{n}",
+    "newRecord": "새로운 기록!",
+    "best": "최고 기록 {score}",
+    "unlocked": "새로운 별자리가 열렸습니다 — {act}",
+    "starsEarned": "별 {a} / {b}",
+    "next": "다음 가락",
+    "nextAct": "다음 막으로",
+    "again": "다시 부르기",
+    "retry": "다시 도전",
+    "toMap": "별자리 지도",
+    "share": "결과 나누기",
+    "shareCopied": "결과를 복사했어요!",
+    "shareText": "가나다: 별의 가락 — {date}\n★ {stars}/{maxStars} · 빛 {score}\n오늘의 별을 완성했습니다!",
+    "dailyStars": "오늘의 별 {stars} / {maxStars}",
+    "endlessBest": "최고 기록 {score}",
+    "endlessVerses": "이번 판 완성한 가락 {n}개",
+    "accuracyValue": "{n}%",
+    "comboValue": "×{n}",
+    "finaleStats": "여섯 막의 별자리를 모두 밝혔습니다"
+  },
+  "howto": {
+    "title": "노는 법",
+    "li1": "손에 든 떨어진 별(가운데 글자)을 빈 자리로 끌어다 놓거나, 자리를 눌러 놓으세요.",
+    "li2": "자모는 언제나 정해진 순서대로 늘어섭니다. 씨앗 별 사이의 빈 자리를 순서에 맞게 채우세요.",
+    "li3": "이웃의 소리는 놓을 자리 양옆에 이미 놓인 별을 알려 줍니다. 처음·끝은 그 너머가 없다는 뜻이에요.",
+    "li4": "연달아 맞히면 조화가 올라 빛을 더 얻고, 틀리면 조화가 끊깁니다. 무한의 가락에서는 생명 별을 하나 잃어요.",
+    "li5": "별의 속삭임은 정답 자리를 알려 주지만 빛 150을 쓰고, 무결·고요 보너스를 잃게 됩니다.",
+    "li6": "키보드: ← → 로 빈 자리 이동, Enter·Space로 놓기, H 속삭임, Esc 멈춤."
+  },
+  "daily": {
+    "title": "오늘의 별",
+    "note": "하루에 한 번, 세 개의 가락",
+    "today": "오늘의 도전"
+  },
+  "endless": {
+    "best": "최고 기록 {score}",
+    "lives": "생명 별"
+  },
+  "footer": {
+    "engine": "가락 엔진 v{v}",
+    "built": "Game-Anything의 규율로 빚은 오리지널 게임",
+    "noVendor": "외부 게임 엔진 없이 순수 웹 기술로 동작합니다"
+  },
+  "aria": {
+    "pause": "일시정지",
+    "hint": "별의 속삭임",
+    "language": "언어 바꾸기",
+    "sound": "소리 켜기 또는 끄기",
+    "socketEmpty": "{n}번째 자리, 비어 있음",
+    "socketFilled": "{n}번째 자리, {ch}",
+    "socketAnchor": "{n}번째 자리, 씨앗 별 {ch}",
+    "activeTile": "떨어진 별 {ch}. 자리로 끌어다 놓거나 자리를 누르세요.",
+    "soundOn": "소리 켜짐",
+    "soundOff": "소리 꺼짐"
+  },
+  "float": {
+    "combo": "조화 ×{m}",
+    "hint": "속삭임 −150",
+    "perfect": "무결의 가락!",
+    "silent": "고요 보너스 +100",
+    "heart": "생명 별 +1",
+    "miss": "조화 끊김",
+    "verse": "가락 완성!"
+  }
+}

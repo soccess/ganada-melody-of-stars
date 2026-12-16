@@ -1,0 +1,16 @@
+{
+  "name": "ganada-melody-of-stars",
+  "version": "1.0.0",
+  "private": true,
+  "description": "가나다: 별의 가락 — a AAA-crafted Hangul jamo ordering puzzle built on the Garak Engine, shaped for the Game-Anything package conventions.",
+  "type": "module",
+  "scripts": {
+    "build:i18n": "bun scripts/build-i18n.mjs",
+    "test": "bun test tests/",
+    "serve": "bun scripts/serve.mjs",
+    "shots": "bun scripts/shots.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

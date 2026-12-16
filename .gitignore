@@ -1,0 +1,14 @@
+# Dependencies & local vendor checkout
+node_modules/
+vendor/
+
+# Local tooling output
+shots/
+.ga-tmp/
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,85 @@
+{
+  "id": "ganada-melody-of-stars",
+  "title": "가나다: 별의 가락",
+  "subtitle": "GANADA: Melody of the Stars",
+  "version": "1.0.0",
+  "tagline": "흩어진 한글 자모 마흔 개를 별자리로 되돌리는 소리의 퍼즐. 닿소리와 홀소리, 쌍자음과 겹모음의 순서를 별을 놓으며 몸으로 익힌다.",
+  "domain": "한글 자모의 정식 순서: 닿소리(자음) 19자, 홀소리(모음) 21자, 쌍자음의 위치, 겹모음의 위치, 음절 가~하 14자",
+  "knowledgeGoal": "이웃한 씨앗 별 사이의 빈자리를 한글 자모의 정식 순서(닿소리 ㄱ→ㅎ, 홀소리 ㅏ→ㅣ, 쌍소리는 홑소리 바로 뒤, 겹모음은 뿌리 홑모음 곁)에 맞게 채운다.",
+  "genre": "puzzle",
+  "minutes": 12,
+  "entry": "game/index.html",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "platforms": ["desktop", "phone"],
+  "orientation": "any",
+  "i18n": {
+    "locales": ["ko", "en"],
+    "default": "ko",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": { "width": 390, "height": 844, "dpr": 3 }
+    }
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs",
+    "random": "agents/random.mjs"
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string" },
+        "setId": { "type": "string" },
+        "sockets": { "type": "array", "items": { "type": "string" } },
+        "active": { "type": "string" },
+        "remaining": { "type": "integer", "minimum": 0 },
+        "score": { "type": "integer", "minimum": 0 },
+        "combo": { "type": "integer", "minimum": 0 },
+        "hearts": { "type": "integer", "minimum": 0 },
+        "hintsLeft": { "type": "integer" },
+        "hintsUsed": { "type": "integer", "minimum": 0 },
+        "mistakes": { "type": "integer", "minimum": 0 },
+        "placed": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 },
+        "verseIndex": { "type": "integer", "minimum": 0 },
+        "verseTotal": { "type": "integer", "minimum": 0 },
+        "phase": { "type": "string" }
+      }
+    },
+    "actionSpace": {
+      "place": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "index": { "type": "integer", "minimum": 0, "maximum": 39 }
+          }
+        }
+      },
+      "hint": {},
+      "wait": {}
+    },
+    "seats": { "mode": "turn", "ids": ["player"] },
+    "tasks": {
+      "difficulties": [1, 2, 3, 4],
+      "defaultDifficulty": 1,
+      "scenarios": ["mixed", "story", "practice", "daily", "endless"],
+      "splits": {
+        "train": { "from": 100000, "to": 199999 },
+        "heldout": { "from": 400000, "to": 499999 },
+        "showcase": { "from": 700000, "to": 709999 }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "hangul-jamo-order",
+        "description": "자모의 정식 순서를 떠올려 이웃의 소리(양옆에 놓인 별)를 단서로 빈자리를 채운다.",
+        "eval": { "split": "heldout", "metrics": ["success", "score"] },
+        "leakCheck": "보이는 자리·손에 든 글자·합법 행동은 그대로 두고, 아직 나오지 않은 글자의 순서와 난수만 바꾼 두 변형에서 관찰이 같은지 확인한다."
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="refresh" content="0; url=game/index.html" />
+  <title>가나다: 별의 가락 — GANADA: Melody of the Stars</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: #05071a; color: #fbf5e6; font-family: 'Noto Serif KR', 'Batang', Georgia, serif; }
+    main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+    h1 { font-size: clamp(48px, 12vw, 120px); margin: 0; font-weight: 900; color: #ffd98a; letter-spacing: 0.04em; }
+    p { color: rgba(251, 245, 230, 0.7); margin: 0; letter-spacing: 0.08em; }
+    a { display: inline-block; margin-top: 12px; padding: 12px 26px; border-radius: 999px; background: linear-gradient(135deg, #fff0c4, #ffd98a 40%, #efa94e); color: #2a1706; text-decoration: none; font-weight: 700; font-family: 'Noto Sans KR', sans-serif; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>가나다</h1>
+    <p>별의 가락 · GANADA: Melody of the Stars</p>
+    <a href="game/index.html" id="enter">가락 시작하기</a>
+  </main>
+  <script>
+    (function () {
+      var target = 'game/index.html' + location.search + location.hash;
+      var link = document.getElementById('enter');
+      if (link) link.setAttribute('href', target);
+      location.replace(target);
+    })();
+  </script>
+</body>
+</html>

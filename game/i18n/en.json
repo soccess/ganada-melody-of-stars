@@ -1,0 +1,352 @@
+{
+  "meta": {
+    "title": "GANADA: Melody of the Stars"
+  },
+  "brand": {
+    "engine": "Garak Engine",
+    "credit": "Game-Anything"
+  },
+  "home": {
+    "kicker": "THE CONSTELLATION OF HUNMINJEONGEUM",
+    "sub": "Melody of the Stars",
+    "en": "GANADA · MELODY OF THE STARS",
+    "desc": "Return the forty scattered Hangul letters to their constellations and restore the melody of sound. Consonants and vowels, doubled letters and blended glides — each becomes a star in the sky.",
+    "menuLabel": "Choose a constellation",
+    "foot": "Drag · Click · ← → Enter · H hint · Esc pause"
+  },
+  "menu": {
+    "story": {
+      "title": "Story",
+      "desc": "Follow six acts of constellations and restore the order of letters.",
+      "cta": "Begin the story",
+      "continue": "Continue the melody"
+    },
+    "endless": {
+      "title": "Endless Melody",
+      "desc": "Guard three life stars through a melody that never ends.",
+      "cta": "Take the challenge"
+    },
+    "daily": {
+      "title": "Today's Star",
+      "desc": "Three verses that change every day — today's constellation.",
+      "cta": "Today's star",
+      "done": "Done today!"
+    },
+    "practice": {
+      "title": "Practice Garden",
+      "desc": "Pick any letter set and difficulty, and play freely.",
+      "cta": "Practice"
+    },
+    "chart": {
+      "title": "Order Codex",
+      "desc": "The full order of consonants and vowels at a glance.",
+      "cta": "Open the codex"
+    }
+  },
+  "nav": {
+    "back": "Back",
+    "home": "Home"
+  },
+  "hud": {
+    "score": "Light",
+    "combo": "Harmony",
+    "hint": "Star Whisper",
+    "hearts": "Life stars"
+  },
+  "hand": {
+    "label": "Fallen Star",
+    "next": "Next Stars"
+  },
+  "echo": {
+    "title": "Neighbours' Whisper",
+    "start": "start",
+    "end": "end"
+  },
+  "coach": {
+    "miss": "Look again — {ch} belongs at {left} ··· ★ ··· {right}",
+    "missEndless": "A life star went out — {ch} belongs at {left} ··· ★ ··· {right}",
+    "hint": "A star has settled on seat {n}.",
+    "hintNone": "No whispers remain.",
+    "locked": "Complete the previous constellation to open this one.",
+    "copied": "Result copied!",
+    "guideOn": "Order preview opened.",
+    "guideOff": "Order preview closed.",
+    "comboBreak": "Harmony broken"
+  },
+  "actions": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "restart": "Replay verse",
+    "home": "Home",
+    "next": "Next verse",
+    "nextAct": "Next act",
+    "close": "Close",
+    "start": "Begin the verse",
+    "hint": "Star Whisper",
+    "share": "Share result",
+    "retry": "Try again",
+    "again": "Play again",
+    "back": "Back",
+    "backHome": "Home",
+    "openChart": "Open the Order Codex",
+    "giveUp": "Leave the verse"
+  },
+  "mode": {
+    "story": "Story",
+    "endless": "Endless Melody",
+    "daily": "Today's Star",
+    "practice": "Practice Garden",
+    "mixed": "Training"
+  },
+  "wave": {
+    "1": "First Verse",
+    "2": "Second Verse",
+    "3": "Third Verse"
+  },
+  "group": {
+    "cons": "Consonants 19",
+    "vowels": "Vowels 21"
+  },
+  "acts": {
+    "1": {
+      "title": "Consonants of Dawn",
+      "sub": "Consonants · 14 plain letters",
+      "flavor": "Fourteen consonants wake where the sun rises. From ㄱ to ㅎ, trace the first constellation in the order of sound."
+    },
+    "2": {
+      "title": "Vowels of the Wind",
+      "sub": "Vowels · 10 plain letters",
+      "flavor": "Wind sweeping the sky carries ten vowels. From ㅏ to ㅣ, set the stars in the order of breath."
+    },
+    "3": {
+      "title": "Twin Consonants",
+      "sub": "Consonants · 14 plain + 5 doubled",
+      "flavor": "Twin stars settle beside their kin. ㄲ, ㄸ, ㅃ, ㅆ and ㅉ keep close to the letter they double."
+    },
+    "4": {
+      "title": "Vowels of Blended Light",
+      "sub": "Vowels · 10 plain + 11 blended",
+      "flavor": "Two lights overlap and a new light is born. ㅐ, ㅒ, ㅔ, ㅖ… blended vowels shine beside their roots."
+    },
+    "5": {
+      "title": "Forty Stars",
+      "sub": "19 consonants + 21 vowels · the complete order",
+      "flavor": "Forty stars gather in one sky — nineteen consonants, twenty-one vowels. Complete the whole melody."
+    },
+    "6": {
+      "title": "The Song of Ganada",
+      "sub": "Syllables · 가 to 하, 14 letters",
+      "flavor": "Scattered letters gather into syllables. 가나다라마바사— complete the song that opens the dawn."
+    }
+  },
+  "sets": {
+    "cons-plain": {
+      "name": "Plain Consonants 14",
+      "desc": "Fourteen plain consonants, ㄱ to ㅎ",
+      "tag": "14"
+    },
+    "vowels-plain": {
+      "name": "Plain Vowels 10",
+      "desc": "Ten plain vowels, ㅏ to ㅣ",
+      "tag": "10"
+    },
+    "cons-all": {
+      "name": "Consonants 19 · doubled",
+      "desc": "Plain and doubled consonants together",
+      "tag": "19"
+    },
+    "vowels-all": {
+      "name": "Vowels 21 · blended",
+      "desc": "Plain and blended vowels together",
+      "tag": "21"
+    },
+    "jamo-40": {
+      "name": "Forty Letters · jamo",
+      "desc": "All 19 consonants and 21 vowels in one long verse",
+      "tag": "40"
+    },
+    "syllables": {
+      "name": "Syllables 14 · 가–하",
+      "desc": "가나다라마바사아자차카타파하",
+      "tag": "14"
+    }
+  },
+  "story": {
+    "kicker": "Story",
+    "title": "Constellation Map",
+    "desc": "Light the six constellations in turn to complete the whole melody. Finishing an act opens the next one.",
+    "totalStars": "Stars gathered",
+    "locked": "Complete the previous constellation to open this one",
+    "cleared": "Complete",
+    "play": "Open the verses",
+    "start": "Sing this verse",
+    "starsOf": "{a} / {b} stars",
+    "waveInfo": "{anchors} seed stars · {place} to place",
+    "actLabel": "Act {n}",
+    "seedNote": "Every seed star is a plain letter"
+  },
+  "intro": {
+    "start": "Begin the verse",
+    "info": "{anchors} seed stars · {place} stars to place",
+    "storyTip": "Read the neighbours' whisper and set each fallen star in its place.",
+    "endlessTip": "Complete a verse and one life star is restored.",
+    "dailyTip": "Complete all three verses and today's constellation shines.",
+    "practiceTip": "Whispers are unlimited here, and you can toggle the order preview.",
+    "hintsInfo": "{n} whispers",
+    "hintsUnlimited": "Unlimited whispers",
+    "heartsInfo": "{n} life stars",
+    "versesInfo": "{n} verses",
+    "dailyTitle": "Today's Star",
+    "dailyDate": "{date} · three verses",
+    "endlessTitle": "Endless Melody",
+    "practiceTitle": "Practice Garden",
+    "endlessDesc": "Guard three life stars through a melody that never ends.",
+    "practiceGuide": "Practising with the order preview open.",
+    "ready": "Are you ready?"
+  },
+  "practice": {
+    "kicker": "Practice",
+    "title": "Practice Garden",
+    "desc": "Choose a letter set and how many seed stars to start with, then sing as many verses as you like.",
+    "setsTitle": "Letter sets",
+    "optionsTitle": "Practice settings",
+    "difficulty": "Seed stars",
+    "diff": {
+      "easy": {
+        "name": "Plentiful",
+        "desc": "Nearly half the stars are already seeded."
+      },
+      "normal": {
+        "name": "Balanced",
+        "desc": "Fill the gaps between a few seeds."
+      },
+      "hard": {
+        "name": "Two seeds",
+        "desc": "Only two seed stars — recall the whole order."
+      }
+    },
+    "guide": "Order preview",
+    "guideOn": "Open",
+    "guideOff": "Closed",
+    "guideDesc": "Shows the letter order beneath the board while you play.",
+    "selected": "Selected set",
+    "start": "Begin the verse",
+    "hintsNote": "Whispers are unlimited in practice."
+  },
+  "chart": {
+    "kicker": "Codex",
+    "title": "Order Codex",
+    "desc": "The order of modern Hangul letters as established by Hunminjeongeum and Hangul orthography. Doubled and blended letters take their places beside their roots.",
+    "consTitle": "Consonants · 19",
+    "consPlain": "Plain 14",
+    "consDouble": "Doubled 5",
+    "vowelsTitle": "Vowels · 21",
+    "vowelsPlain": "Plain 10",
+    "vowelsCompound": "Blended 11",
+    "syllTitle": "Syllables 14 · 가 to 하",
+    "ruleDouble": "A doubled consonant comes right after its plain letter. (ㄲ after ㄱ, ㄸ after ㄷ …)",
+    "ruleCompound": "A blended vowel sits beside its root plain vowel. (ㅐ after ㅏ, ㅘ·ㅙ·ㅚ after ㅗ …)",
+    "mnemonicTitle": "Remember it as a song",
+    "mnemonicConsLabel": "Consonants",
+    "mnemonicCons": "가나다라마바사 · 아자차카타파하",
+    "mnemonicVowelsLabel": "Plain vowels",
+    "mnemonicVowels": "아야어여오요우유으이",
+    "mnemonicSyllLabel": "Syllables",
+    "mnemonicSyll": "가나다라마바사아자차카타파하",
+    "mnemonicHint": "Hum the song to recall the order. Take the first sound of each syllable: ㄱㄴㄷㄹㅁㅂㅅ · ㅇㅈㅊㅋㅌㅍㅎ and ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ."
+  },
+  "pause": {
+    "title": "Paused",
+    "desc": "The constellation takes a breath.",
+    "music": "Music",
+    "sfx": "Sound effects",
+    "language": "Language",
+    "howto": "How to play",
+    "giveUp": "Leave the verse",
+    "resume": "Resume",
+    "restart": "Replay this verse"
+  },
+  "result": {
+    "winTitle": "Verse complete",
+    "finaleTitle": "Dawn has broken",
+    "finaleDesc": "Forty stars have found their places, and the song of Ganada fills the sky.",
+    "endlessTitle": "The melody fades",
+    "endlessDesc": "Your life stars have gone out — yet the melody can always begin again.",
+    "dailyTitle": "Today's constellation is complete",
+    "dailyDesc": "Three verses have become today's constellation. A new melody arrives tomorrow.",
+    "practiceTitle": "Verse complete!",
+    "practiceNext": "The next verse begins…",
+    "score": "Light",
+    "accuracy": "Accuracy",
+    "maxCombo": "Best harmony",
+    "mistakes": "Mistakes",
+    "hints": "Whispers",
+    "verses": "Verses cleared",
+    "stars": "Stars",
+    "perfect": "Flawless Melody",
+    "silent": "Silent bonus +{n}",
+    "perfectBonus": "Flawless bonus +{n}",
+    "newRecord": "New record!",
+    "best": "Best {score}",
+    "unlocked": "A new constellation opens — {act}",
+    "starsEarned": "{a} / {b} stars",
+    "next": "Next verse",
+    "nextAct": "Next act",
+    "again": "Play again",
+    "retry": "Try again",
+    "toMap": "Constellation map",
+    "share": "Share result",
+    "shareCopied": "Result copied!",
+    "shareText": "GANADA: Melody of the Stars — {date}\n★ {stars}/{maxStars} · Light {score}\nToday's constellation is complete!",
+    "dailyStars": "Today's stars {stars} / {maxStars}",
+    "endlessBest": "Best {score}",
+    "endlessVerses": "Verses cleared this run: {n}",
+    "accuracyValue": "{n}%",
+    "comboValue": "×{n}",
+    "finaleStats": "All six constellations are shining"
+  },
+  "howto": {
+    "title": "How to play",
+    "li1": "Drag the fallen star in your hand onto an empty seat, or simply tap a seat to place it.",
+    "li2": "Letters always line up in canonical order. Fill the gaps between the seed stars in the right sequence.",
+    "li3": "The neighbours' whisper shows the nearest placed stars on either side. 'start' and 'end' mean there is nothing beyond.",
+    "li4": "Consecutive correct placements raise Harmony and earn more Light; a miss breaks the chain. In Endless Melody a miss also costs a life star.",
+    "li5": "Star Whisper reveals the correct seat but costs 150 Light and forfeits the Flawless and Silent bonuses.",
+    "li6": "Keyboard: ← → move between empty seats, Enter or Space to place, H for a whisper, Esc to pause."
+  },
+  "daily": {
+    "title": "Today's Star",
+    "note": "Once a day, three verses",
+    "today": "Today's challenge"
+  },
+  "endless": {
+    "best": "Best {score}",
+    "lives": "Life stars"
+  },
+  "footer": {
+    "engine": "Garak Engine v{v}",
+    "built": "An original game shaped by Game-Anything's discipline",
+    "noVendor": "Runs on pure web technology with no external game engine"
+  },
+  "aria": {
+    "pause": "Pause",
+    "hint": "Star Whisper",
+    "language": "Switch language",
+    "sound": "Toggle sound",
+    "socketEmpty": "Seat {n}, empty",
+    "socketFilled": "Seat {n}, {ch}",
+    "socketAnchor": "Seat {n}, seed star {ch}",
+    "activeTile": "Fallen star {ch}. Drag it to a seat or tap a seat.",
+    "soundOn": "Sound on",
+    "soundOff": "Sound off"
+  },
+  "float": {
+    "combo": "Harmony ×{m}",
+    "hint": "Whisper −150",
+    "perfect": "Flawless Melody!",
+    "silent": "Silent bonus +100",
+    "heart": "Life star +1",
+    "miss": "Harmony broken",
+    "verse": "Verse complete!"
+  }
+}
