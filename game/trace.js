@@ -41,6 +41,9 @@
       steps: $('#trace-steps'),
       tip: $('#trace-tip'),
       guideSwitch: $('#btn-trace-guide'),
+      repeatChip: $('#trace-repeat-chip'),
+      repeatSwitch: $('#btn-trace-repeat'),
+      repeatCount: $('#trace-repeat-count'),
       celebrate: $('#trace-celebrate'),
       kbd: $('#trace-kbd-hint'),
     };
@@ -77,6 +80,7 @@
       demoSparkT: 0,
       winSparkT: 0,
       entered: false,
+      pendingCelebrateCourse: null,
     };
 
     // Seeded decorative star field for the stage chart (LCG, deterministic).
@@ -86,8 +90,8 @@
         s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
         return s / 4294967296;
       };
-      for (let i = 0; i < 44; i++) {
-        st.bgStars.push({ x: next(), y: next(), r: 0.6 + next() * 1.5, p: next() * TAU, a: 0.18 + next() * 0.4 });
+      for (let i = 0; i < 92; i++) {
+        st.bgStars.push({ x: next(), y: next(), r: 0.55 + next() * 1.55, p: next() * TAU, a: 0.16 + next() * 0.4 });
       }
     })();
 
@@ -133,6 +137,28 @@
     }
     function courseComplete(course) {
       return course.chars.every((ch) => starsOf(ch) >= 1);
+    }
+    function courseLocked(courseId) {
+      if (!host.lockCourses || !host.lockCourses()) return false;
+      const idx = courseList.findIndex((c) => c.id === courseId);
+      if (idx <= 0) return false;
+      for (let i = 0; i < idx; i++) if (!courseComplete(courseList[i])) return true;
+      return false;
+    }
+    function fallbackGlyph() {
+      for (const c of courseList) {
+        if (courseLocked(c.id)) continue;
+        const next = c.chars.find((x) => starsOf(x) < 3);
+        if (next) return next;
+      }
+      return courseList[0].chars[0];
+    }
+    function repeatTotalText(target) {
+      return target === 0 ? '∞' : String(target);
+    }
+    function repeatLabel() {
+      const target = host.repeatTarget();
+      return target === 0 ? t('trace.repeatEndless') : t('trace.repeatTimes', { n: target });
     }
 
     // -------------------------------------------------------------------------
@@ -236,25 +262,28 @@
           const s = courseStats(c);
           const active = c.id === st.courseId;
           const complete = s.done === s.total;
+          const locked = courseLocked(c.id);
           return (
             '<button type="button" role="tab" class="t-tab' +
             (active ? ' active' : '') +
             (complete ? ' complete' : '') +
+            (locked ? ' locked' : '') +
             '" data-course="' +
             c.id +
             '" aria-selected="' +
             (active ? 'true' : 'false') +
-            '" title="' +
-            esc(t(c.i18n + '.name')) +
+            '"' +
+            (locked ? ' disabled aria-disabled="true"' : '') +
+            ' title="' +
+            esc(locked ? t('trace.courseLocked') : t(c.i18n + '.name')) +
             '">' +
             '<span class="t-tab-glyph" aria-hidden="true">' +
-            esc(c.chars[0]) +
+            (locked ? '🔒' : esc(c.chars[0])) +
             '</span>' +
             '<span class="t-tab-text"><b>' +
             esc(t(c.i18n + '.short')) +
             '</b><small>' +
-            (complete ? '✓ ' : '★ ') +
-            esc(t('trace.tabStars', { stars: s.stars, max: s.max })) +
+            (locked ? '🔒 ' + t('trace.lockedTab') : (complete ? '✓ ' : '★ ') + t('trace.tabStars', { stars: s.stars, max: s.max })) +
             '</small></span></button>'
           );
         })
@@ -353,6 +382,62 @@
         el.streak.hidden = !show;
         if (show) el.streak.innerHTML = iconSvg('spark') + '<span>' + esc(t('trace.streak', { n: st.streak })) + '</span>';
       }
+      if (el.repeatChip) {
+        const target = S.repeatTarget == null ? 1 : S.repeatTarget;
+        const done = Number(S.repeatDone) || 0;
+        if (target === 1) {
+          el.repeatChip.hidden = true;
+          el.repeatChip.innerHTML = '';
+        } else {
+          const n = S.finished ? Math.max(1, done) : done + 1;
+          el.repeatChip.hidden = false;
+          el.repeatChip.innerHTML = iconSvg('undo') + '<span>' + esc(t('trace.repeat.progress', { n, total: repeatTotalText(target) })) + '</span>';
+        }
+      }
+    }
+
+    function renderRepeatControls() {
+      const s = host.save.settings;
+      const rOn = s.traceRepeat === true;
+      if (el.repeatSwitch) el.repeatSwitch.setAttribute('aria-checked', rOn ? 'true' : 'false');
+      if (!el.repeatCount) return;
+      const cur = Number(s.traceRepeatCount);
+      const selected = [3, 5, 10, 0].indexOf(cur) >= 0 ? cur : 5;
+      const items = [
+        { value: 3, label: t('trace.repeatTimes', { n: 3 }) },
+        { value: 5, label: t('trace.repeatTimes', { n: 5 }) },
+        { value: 10, label: t('trace.repeatTimes', { n: 10 }) },
+        { value: 0, label: t('trace.repeatEndless') },
+      ];
+      el.repeatCount.innerHTML = items
+        .map(
+          (it) =>
+            '<button type="button" class="repeat-count-btn' +
+            (it.value === selected ? ' selected' : '') +
+            '" role="radio" aria-checked="' +
+            (it.value === selected ? 'true' : 'false') +
+            '" data-repeat-count="' +
+            it.value +
+            '">' +
+            esc(it.label) +
+            '</button>'
+        )
+        .join('');
+    }
+
+    function syncRestrictions() {
+      const demoBtn = $('#btn-trace-demo');
+      if (demoBtn) {
+        const ok = !host.allowDemo || host.allowDemo();
+        demoBtn.disabled = !ok;
+        demoBtn.setAttribute('aria-disabled', ok ? 'false' : 'true');
+      }
+      const whisperBtn = $('#btn-trace-whisper');
+      if (whisperBtn) {
+        const ok = !host.allowWhisper || host.allowWhisper();
+        whisperBtn.disabled = !ok;
+        whisperBtn.setAttribute('aria-disabled', ok ? 'false' : 'true');
+      }
     }
 
     function canvasAria() {
@@ -391,6 +476,8 @@
       renderHead();
       renderSteps();
       renderProgressChip();
+      renderRepeatControls();
+      syncRestrictions();
       updateAria();
       syncSoundBtn();
       if (themeMaybe) host.syncAudio();
@@ -416,9 +503,42 @@
     function renderDoneCard(r, improved) {
       if (!el.done) return;
       const title = t('trace.done.title', { ch: r.ch, name: labelOf(r.ch) });
+      const S = st.S || {};
+      const target = S.repeatTarget != null ? S.repeatTarget : r.repeatTarget != null ? r.repeatTarget : 1;
+      const done = Number(S.repeatDone != null ? S.repeatDone : r.repeatDone) || 0;
+      const repeatMode = target !== 1;
+      const repeatLeft = repeatMode && (target === 0 || done < target);
+      const totalTxt = repeatTotalText(target);
       const starsHtml = [0, 1, 2]
         .map((i) => '<span class="td-star' + (i < r.stars ? ' on' : '') + '" style="--i:' + i + '">' + ICONS.star + '</span>')
         .join('');
+      const repeatChips = repeatMode
+        ? '<span class="td-chip repeat">' + esc(t('trace.repeat.progress', { n: done, total: totalTxt })) + '</span>' +
+          (repeatLeft ? '' : '<span class="td-chip gold">' + esc(t('trace.done.repeatComplete')) + '</span>')
+        : '';
+      const actions = repeatLeft
+        ? '<button type="button" class="btn primary" data-done="repeat">' +
+          iconSvg('undo') +
+          '<span>' +
+          esc(t('trace.done.repeatAgain', { n: done + 1, total: totalTxt })) +
+          '</span></button>' +
+          '<button type="button" class="btn ghost" data-done="next">' +
+          '<span>' +
+          esc(t('trace.next')) +
+          '</span>' +
+          iconSvg('arrow') +
+          '</button>'
+        : '<button type="button" class="btn ghost" data-done="again">' +
+          iconSvg('undo') +
+          '<span>' +
+          esc(t('trace.again')) +
+          '</span></button>' +
+          '<button type="button" class="btn primary" data-done="next">' +
+          '<span>' +
+          esc(t('trace.next')) +
+          '</span>' +
+          iconSvg('arrow') +
+          '</button>';
       el.done.innerHTML =
         '<div class="td-card">' +
         '<div class="td-stars" aria-hidden="true">' +
@@ -440,21 +560,12 @@
         '<span class="td-chip">' +
         esc(t('trace.done.points', { n: host.fmt(r.points) })) +
         '</span>' +
+        repeatChips +
         (improved ? '<span class="td-chip gold">' + esc(t('trace.done.record')) + '</span>' : '') +
         (r.viaDemo ? '<span class="td-chip soft">' + esc(t('trace.done.scaffold')) + '</span>' : '') +
         '</div>' +
         '<div class="td-actions">' +
-        '<button type="button" class="btn ghost" data-done="again">' +
-        iconSvg('undo') +
-        '<span>' +
-        esc(t('trace.again')) +
-        '</span></button>' +
-        '<button type="button" class="btn primary" data-done="next">' +
-        '<span>' +
-        esc(t('trace.next')) +
-        '</span>' +
-        iconSvg('arrow') +
-        '</button>' +
+        actions +
         '</div>' +
         '</div>';
       el.done.hidden = false;
@@ -462,7 +573,7 @@
       void el.done.offsetWidth;
       el.done.classList.add('show');
       if (st.keyboard) {
-        const b = el.done.querySelector('[data-done="next"]');
+        const b = el.done.querySelector(repeatLeft ? '[data-done="repeat"]' : '[data-done="next"]');
         if (b) {
           try {
             b.focus({ preventScroll: true });
@@ -649,6 +760,10 @@
     function selectGlyph(ch, opts) {
       const o = opts || {};
       if (!J.glyph(ch)) return;
+      if (courseLocked(J.courseOf(ch).id)) {
+        host.toast(t('trace.courseLocked'), 2200);
+        return;
+      }
       const prevTheme = course().theme;
       cancelDemo(true);
       closeCelebrate(true);
@@ -656,7 +771,7 @@
       st.courseId = J.courseOf(ch).id;
       st.courseLast[st.courseId] = ch;
       st.seed = ((st.seed + 1) >>> 0) || 1;
-      bridge.reset({ seed: st.seed, scenario: 'course', course: st.courseId, ch, difficulty: 1 });
+      bridge.reset({ seed: st.seed, scenario: 'course', course: st.courseId, ch, difficulty: 1, repeatTarget: host.repeatTarget ? host.repeatTarget() : 1 });
       st.S = bridge.state();
       st.ink = [];
       st.sparks = [];
@@ -665,6 +780,7 @@
       st.nudgeFx = 0;
       st.celebrateAt = 0;
       st.celebrateCourse = null;
+      st.pendingCelebrateCourse = null;
       st.lastResult = null;
       st.pointerId = null;
       st.lastSpark = null;
@@ -686,6 +802,10 @@
     function setCourse(courseId, opts) {
       const o = opts || {};
       const c = J.course(courseId);
+      if (courseLocked(c.id)) {
+        host.toast(t('trace.courseLocked'), 2200);
+        return;
+      }
       let ch = o.ch && J.courseOf(o.ch).id === c.id ? o.ch : null;
       if (!ch && st.courseLast[c.id] && J.courseOf(st.courseLast[c.id]).id === c.id) ch = st.courseLast[c.id];
       if (!ch) ch = c.chars.find((x) => starsOf(x) < 3) || c.chars[0];
@@ -714,17 +834,110 @@
       cancelDemo(true);
       closeCelebrate(true);
       st.seed = ((st.seed + 1) >>> 0) || 1;
-      bridge.reset({ seed: st.seed, scenario: 'course', course: st.courseId, ch: st.ch, difficulty: 1 });
+      bridge.reset({ seed: st.seed, scenario: 'course', course: st.courseId, ch: st.ch, difficulty: 1, repeatTarget: host.repeatTarget ? host.repeatTarget() : 1 });
       st.S = bridge.state();
       st.ink = [];
       st.sparks = [];
       st.burstFx = [];
       st.hintFx = 0;
       st.nudgeFx = 0;
+      st.pendingCelebrateCourse = null;
       hideDone();
       renderAll(false);
       setCoach(defaultCoach(), '', 0, 'default:retry');
       updateAria();
+    }
+
+    function repeatGlyph() {
+      if (!st.active || !st.S || !st.S.finished) return;
+      cancelDemo(true);
+      closeCelebrate(true);
+      const res = bridge.step('repeat');
+      if (!res.ok) return;
+      st.S = bridge.state();
+      st.ink = [];
+      st.sparks = [];
+      st.burstFx = [];
+      st.hintFx = 0;
+      st.nudgeFx = 0;
+      st.lastResult = null;
+      st.pointerId = null;
+      hideDone();
+      handleResult(res);
+      renderAll(false);
+      updateAria();
+      if (canvas) {
+        try {
+          canvas.focus({ preventScroll: true });
+        } catch (err) {
+          /* ignore */
+        }
+      }
+      const target = st.S.repeatTarget == null ? 1 : st.S.repeatTarget;
+      host.announce(t('trace.tts.repeat', { name: labelOf(st.ch), n: (st.S.repeatDone || 0) + 1, total: repeatTotalText(target) }));
+    }
+
+    function toggleRepeat() {
+      const s = host.save.settings;
+      s.traceRepeat = s.traceRepeat !== true;
+      host.persist();
+      host.audio.click();
+      onSettingsChange();
+      host.toast(t(s.traceRepeat ? 'trace.repeatOn' : 'trace.repeatOff', { n: repeatLabel() }), 1700);
+    }
+
+    function setRepeatCount(n) {
+      const s = host.save.settings;
+      const val = Number(n);
+      if ([3, 5, 10, 0].indexOf(val) < 0) return;
+      s.traceRepeatCount = val;
+      s.traceRepeat = true;
+      host.persist();
+      host.audio.click();
+      onSettingsChange();
+      host.toast(t('trace.repeatOn', { n: repeatLabel() }), 1700);
+    }
+
+    // Re-sync display with teacher / accessibility settings without losing the glyph
+    // unless the repeat target or a locked course forces a fresh attempt.
+    function onSettingsChange() {
+      if (!st.active || !st.S) return;
+      st.guide = host.save.settings.traceGuide !== false;
+      if (courseLocked(st.courseId)) {
+        setCourse(courseList[0].id, { voice: false });
+        host.toast(t('trace.courseLocked'), 2200);
+        return;
+      }
+      const want = host.repeatTarget ? host.repeatTarget() : 1;
+      const cur = st.S.repeatTarget == null ? 1 : st.S.repeatTarget;
+      if (want !== cur) {
+        const ch = st.ch;
+        st.seed = ((st.seed + 1) >>> 0) || 1;
+        bridge.reset({ seed: st.seed, scenario: 'course', course: st.courseId, ch, difficulty: 1, repeatTarget: want });
+        st.S = bridge.state();
+        st.ink = [];
+        st.sparks = [];
+        st.burstFx = [];
+        st.hintFx = 0;
+        st.nudgeFx = 0;
+        st.lastResult = null;
+        st.pendingCelebrateCourse = null;
+        hideDone();
+        setCoach(defaultCoach(), '', 0, 'default:settings');
+        refreshCoach(true);
+      }
+      renderAll(false);
+      updateAria();
+    }
+
+    function resetProgress() {
+      st.streak = 0;
+      st.lastResult = null;
+      st.lastImproved = false;
+      st.courseLast = {};
+      st.pendingCelebrateCourse = null;
+      if (!st.active || !st.S) return;
+      selectGlyph(st.ch, { voice: false });
     }
 
     // -------------------------------------------------------------------------
@@ -732,6 +945,10 @@
     // -------------------------------------------------------------------------
     function startDemo() {
       if (!st.active || !st.S || st.S.finished || st.celebrateOpen || host.modalOpen()) return;
+      if (host.allowDemo && !host.allowDemo()) {
+        host.toast(t('trace.demoOff'), 1700);
+        return;
+      }
       if (st.pointerId !== null) return;
       cancelDemo(true);
       host.unlockAudio();
@@ -751,6 +968,10 @@
     function whisper() {
       if (!st.active || !st.S || host.modalOpen()) return;
       if (st.celebrateOpen) return;
+      if (host.allowWhisper && !host.allowWhisper()) {
+        host.toast(t('trace.whisperOff'), 1700);
+        return;
+      }
       host.unlockAudio();
       cancelDemo(true);
       const res = bridge.step('tip');
@@ -843,7 +1064,18 @@
       const improved = updateRecords(r);
       st.lastImproved = improved;
       const nowComplete = courseComplete(courseObj);
+      const target = st.S && st.S.repeatTarget != null ? st.S.repeatTarget : r.repeatTarget != null ? r.repeatTarget : 1;
+      const done = Number(st.S && st.S.repeatDone != null ? st.S.repeatDone : r.repeatDone) || 0;
+      const repeatLeft = target !== 1 && (target === 0 || done < target);
       if (!wasComplete && nowComplete) {
+        if (repeatLeft) {
+          st.pendingCelebrateCourse = courseObj.id;
+        } else {
+          st.celebrateCourse = courseObj.id;
+          st.celebrateAt = st.t + 1.9;
+        }
+      } else if (st.pendingCelebrateCourse === courseObj.id && !repeatLeft) {
+        st.pendingCelebrateCourse = null;
         st.celebrateCourse = courseObj.id;
         st.celebrateAt = st.t + 1.9;
       }
@@ -952,6 +1184,10 @@
             onGlyphDone(ev.result);
             break;
           case 'lift':
+            break;
+          case 'repeat':
+            host.audio.traceStart();
+            setCoach(t('trace.coach.repeat', { n: ev.iteration, total: repeatTotalText(ev.target) }), 'info', 1900, 'repeat:' + ev.iteration);
             break;
           case 'retry':
             setCoach(defaultCoach(), '', 0, 'default:retry');
@@ -1177,6 +1413,7 @@
       const accent2 = HC ? '#8be9ff' : theme.colors[1] || '#8be9ff';
       const warm = '#fff7e0';
       const tsec = st.t;
+      const swMul = host.strokeScale ? host.strokeScale() : 1;
 
       ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
       ctx.clearRect(0, 0, m.w, m.h);
@@ -1187,9 +1424,40 @@
       if (HC) {
         ctx.fillStyle = '#05060f';
         ctx.fillRect(0, 0, m.w, m.h);
-      }
-      // soft halo behind the glyph
-      if (!HC) {
+      } else {
+        // rich painted night-glass backdrop with drifting nebula colour
+        const bg = ctx.createLinearGradient(0, 0, 0, m.h);
+        bg.addColorStop(0, 'rgba(8, 10, 32, 0.2)');
+        bg.addColorStop(0.55, 'rgba(12, 12, 40, 0.06)');
+        bg.addColorStop(1, 'rgba(4, 6, 20, 0.28)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, m.w, m.h);
+        const drift = CALM ? 0 : Math.sin(tsec * 0.22) * 0.04;
+        const n1 = ctx.createRadialGradient(m.cx - m.size * (0.36 + drift), m.cy - m.size * 0.34, 0, m.cx - m.size * 0.36, m.cy - m.size * 0.34, m.size * 0.76);
+        n1.addColorStop(0, hexA(accent, 0.22));
+        n1.addColorStop(0.42, hexA(accent, 0.07));
+        n1.addColorStop(1, hexA(accent, 0));
+        ctx.fillStyle = n1;
+        ctx.fillRect(0, 0, m.w, m.h);
+        const n2 = ctx.createRadialGradient(m.cx + m.size * (0.38 - drift), m.cy + m.size * 0.36, 0, m.cx + m.size * 0.38, m.cy + m.size * 0.36, m.size * 0.72);
+        n2.addColorStop(0, hexA(accent2, 0.18));
+        n2.addColorStop(0.45, hexA(accent2, 0.05));
+        n2.addColorStop(1, hexA(accent2, 0));
+        ctx.fillStyle = n2;
+        ctx.fillRect(0, 0, m.w, m.h);
+        // fine diagonal star-dust band
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(m.cx, m.cy);
+        ctx.rotate(-0.42);
+        const band = ctx.createLinearGradient(0, -m.h * 0.16, 0, m.h * 0.16);
+        band.addColorStop(0, hexA(accent2, 0));
+        band.addColorStop(0.5, hexA(accent2, 0.055));
+        band.addColorStop(1, hexA(accent, 0));
+        ctx.fillStyle = band;
+        ctx.fillRect(-m.w, -m.h * 0.16, m.w * 2, m.h * 0.32);
+        ctx.restore();
+        // soft halo behind the glyph
         const halo = ctx.createRadialGradient(m.cx, m.cy, m.size * 0.05, m.cx, m.cy, m.size * 0.78);
         halo.addColorStop(0, hexA(accent, 0.16));
         halo.addColorStop(0.55, hexA(accent, 0.05));
@@ -1197,35 +1465,83 @@
         ctx.fillStyle = halo;
         ctx.fillRect(0, 0, m.w, m.h);
       }
-      // star chart rings & ticks
+      // ornate star chart rings & ticks
       const ringR = Math.min(m.size * 0.74, Math.min(m.w, m.h) * 0.48);
       ctx.save();
-      ctx.strokeStyle = hexA(HC ? '#ffffff' : accent, HC ? 0.55 : 0.2);
-      ctx.lineWidth = 1.2;
+      ctx.translate(m.cx, m.cy);
+      ctx.strokeStyle = hexA(HC ? '#ffffff' : accent, HC ? 0.55 : 0.24);
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(m.cx, m.cy, ringR, 0, TAU);
+      ctx.arc(0, 0, ringR, 0, TAU);
       ctx.stroke();
-      ctx.strokeStyle = hexA(HC ? '#ffffff' : accent, HC ? 0.45 : 0.14);
+      if (!HC) {
+        ctx.strokeStyle = hexA(accent2, 0.13);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR * 1.06, 0, TAU);
+        ctx.stroke();
+        // rotating outer degree bezel
+        ctx.save();
+        ctx.rotate(CALM ? 0.3 : tsec * 0.018);
+        ctx.strokeStyle = hexA(accent, 0.2);
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * TAU;
+          const long = i % 5 === 0;
+          ctx.globalAlpha = long ? 0.55 : 0.28;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * ringR * 1.06, Math.sin(a) * ringR * 1.06);
+          ctx.lineTo(Math.cos(a) * ringR * (long ? 1.115 : 1.085), Math.sin(a) * ringR * (long ? 1.115 : 1.085));
+          ctx.stroke();
+        }
+        ctx.restore();
+        // 12-point compass star markers
+        ctx.save();
+        ctx.rotate(CALM ? 0 : -tsec * 0.03);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * TAU;
+          const rr = ringR * 1.135;
+          const px = Math.cos(a) * rr;
+          const py = Math.sin(a) * rr;
+          ctx.fillStyle = i % 3 === 0 ? hexA(accent, 0.75) : hexA(accent2, 0.42);
+          drawStarShape(ctx, px, py, i % 3 === 0 ? 5 : 3.4, 4, 0.3);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.strokeStyle = hexA(HC ? '#ffffff' : accent, HC ? 0.45 : 0.17);
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 7]);
       ctx.lineDashOffset = CALM ? 0 : -tsec * 6;
       ctx.beginPath();
-      ctx.arc(m.cx, m.cy, ringR * 0.86, 0, TAU);
+      ctx.arc(0, 0, ringR * 0.86, 0, TAU);
       ctx.stroke();
       ctx.setLineDash([]);
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * TAU + (CALM ? 0 : tsec * 0.02);
-        const long = i % 6 === 0;
-        const r0 = ringR + 2;
-        const r1 = ringR + (long ? 11 : 6);
-        ctx.globalAlpha = HC ? 0.6 : 0.32;
+      // astrolabe cross arcs + inner rosette
+      if (!HC) {
+        ctx.strokeStyle = hexA(accent, 0.12);
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          ctx.save();
+          ctx.rotate((i / 4) * Math.PI + (CALM ? 0 : tsec * 0.01));
+          ctx.beginPath();
+          ctx.ellipse(0, 0, ringR * 0.98, ringR * 0.34, 0, 0.16, Math.PI - 0.16);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.strokeStyle = hexA(accent2, 0.14);
         ctx.beginPath();
-        ctx.moveTo(m.cx + Math.cos(a) * r0, m.cy + Math.sin(a) * r0);
-        ctx.lineTo(m.cx + Math.cos(a) * r1, m.cy + Math.sin(a) * r1);
+        for (let i = 0; i <= 48; i++) {
+          const a = (i / 48) * TAU;
+          const rr = ringR * (0.78 + 0.045 * Math.cos(a * 8));
+          const px = Math.cos(a) * rr;
+          const py = Math.sin(a) * rr;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
         ctx.stroke();
       }
       ctx.restore();
-      // decorative stars
+      // decorative stars with occasional 4-point glints
       ctx.save();
       for (const s of st.bgStars) {
         const sx = s.x * m.w;
@@ -1236,14 +1552,19 @@
         const tw = CALM ? 1 : 0.65 + 0.35 * Math.sin(tsec * 1.1 + s.p);
         ctx.globalAlpha = (HC ? 0.55 : s.a) * tw;
         ctx.fillStyle = HC ? '#ffffff' : s.r > 1.7 ? accent : '#ffffff';
-        ctx.beginPath();
-        ctx.arc(sx, sy, s.r, 0, TAU);
-        ctx.fill();
+        if (!HC && s.r > 1.75) {
+          drawStarShape(ctx, sx, sy, s.r * 2.4, 4, 0.24);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.r, 0, TAU);
+          ctx.fill();
+        }
       }
       ctx.restore();
 
       // --- glyph strokes --------------------------------------------------------
-      const strokeW = (i) => g.sw * m.s;
+      const strokeW = (i) => g.sw * m.s * swMul;
       const caches = R.helpers.strokeCache(st.ch);
       const nStrokes = g.strokes.length;
       const doneCount = S.finished ? nStrokes : S.completed.length;
@@ -1253,30 +1574,68 @@
       for (let i = 0; i < nStrokes; i++) {
         if (i < doneCount) continue;
         const pts = strokePx(g.strokes[i].pts);
+        ctx.save();
         tracePoly(ctx, pts);
         ctx.lineWidth = strokeW(i) * 0.94;
         ctx.strokeStyle = HC ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,' + (st.guide ? 0.055 : 0.035) + ')';
         ctx.stroke();
+        if (!HC) {
+          ctx.lineWidth = strokeW(i) * 0.5;
+          ctx.strokeStyle = hexA(accent, st.guide ? 0.05 : 0.03);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
-      // completed strokes: glow + bright core
+      // completed strokes: wide bloom → accent body → warm luminous core → glints
       for (let i = 0; i < doneCount; i++) {
         const pts = strokePx(g.strokes[i].pts);
         ctx.save();
+        if (!HC) {
+          ctx.globalCompositeOperation = 'lighter';
+          tracePoly(ctx, pts);
+          ctx.lineWidth = strokeW(i) * 1.35;
+          ctx.strokeStyle = hexA(accent, CALM ? 0.1 : 0.13);
+          ctx.stroke();
+          ctx.globalCompositeOperation = 'source-over';
+        }
         tracePoly(ctx, pts);
         ctx.lineWidth = strokeW(i);
         ctx.strokeStyle = hexA(accent, HC ? 1 : 0.95);
         if (!CALM && !HC) {
           ctx.shadowColor = accent;
-          ctx.shadowBlur = Math.max(10, m.s * 5.5);
+          ctx.shadowBlur = Math.max(12, m.s * 6.2);
         }
         ctx.stroke();
         ctx.shadowBlur = 0;
-        ctx.lineWidth = strokeW(i) * (HC ? 0.56 : 0.44);
-        ctx.strokeStyle = HC ? '#ffffff' : warm;
-        ctx.globalAlpha = HC ? 1 : 0.94;
-        ctx.stroke();
+        if (!HC) {
+          const grad = ctx.createLinearGradient(pts[0][0], pts[0][1], pts[pts.length - 1][0], pts[pts.length - 1][1]);
+          grad.addColorStop(0, hexA(warm, 0.98));
+          grad.addColorStop(0.5, hexA(accent, 0.72));
+          grad.addColorStop(1, hexA(warm, 0.94));
+          ctx.lineWidth = strokeW(i) * 0.44;
+          ctx.strokeStyle = grad;
+          ctx.globalAlpha = 0.95;
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = strokeW(i) * 0.56;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        }
         ctx.restore();
+        // small constellation glints at stroke start and end
+        if (!HC) {
+          const ends = [pts[0], pts[pts.length - 1]];
+          for (const p of ends) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = CALM ? 0.55 : 0.6 + 0.25 * Math.sin(tsec * 2.1 + p[0] * 0.02);
+            ctx.fillStyle = warm;
+            drawStarShape(ctx, p[0], p[1], Math.max(3.4, m.s * (S.finished ? 1.5 : 1.05)), 4, 0.22);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
       }
 
       // current stroke guide + progress
@@ -1308,12 +1667,49 @@
         ctx.stroke();
         ctx.restore();
 
+        // direction chevrons along the guide path (writing-order cues)
+        if (st.guide) {
+          ctx.save();
+          for (let ci = 0; ci < 3; ci++) {
+            const tt = 0.2 + ci * 0.29;
+            if (tt <= prog + 0.02) continue;
+            const p0 = R.helpers.pointAt(st.ch, cur, tt);
+            const p1 = R.helpers.pointAt(st.ch, cur, Math.min(1, tt + 0.025));
+            const ax = m.ox + p0.x * m.s;
+            const ay = m.oy + p0.y * m.s;
+            const bx = m.ox + p1.x * m.s;
+            const by = m.oy + p1.y * m.s;
+            const ang = Math.atan2(by - ay, bx - ax);
+            const sz = Math.max(4.5, strokeW(cur) * 0.24);
+            ctx.translate(ax, ay);
+            ctx.rotate(ang);
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = Math.max(1.8, sz * 0.34);
+            ctx.beginPath();
+            ctx.moveTo(-sz * 0.5, -sz * 0.55);
+            ctx.lineTo(sz * 0.45, 0);
+            ctx.lineTo(-sz * 0.5, sz * 0.55);
+            ctx.stroke();
+            ctx.rotate(-ang);
+            ctx.translate(-ax, -ay);
+          }
+          ctx.restore();
+        }
+
         // traced (lit) portion of the current stroke
         if (prog > 0.001) {
           const pp = R.helpers.partialPath(st.ch, cur, 0, prog);
           const pts = strokePx(pp);
           if (pts.length > 1) {
             ctx.save();
+            if (!HC) {
+              ctx.globalCompositeOperation = 'lighter';
+              tracePoly(ctx, pts);
+              ctx.lineWidth = strokeW(cur) * 1.34;
+              ctx.strokeStyle = hexA(demo ? accent2 : accent, 0.12);
+              ctx.stroke();
+              ctx.globalCompositeOperation = 'source-over';
+            }
             tracePoly(ctx, pts);
             ctx.lineWidth = strokeW(cur) * 0.96;
             ctx.strokeStyle = demo ? accent2 : accent;
@@ -1328,6 +1724,15 @@
             ctx.strokeStyle = HC ? '#ffffff' : warm;
             ctx.globalAlpha = 0.95;
             ctx.stroke();
+            // bright leading edge
+            if (!HC && pts.length > 1) {
+              const lead = pts[pts.length - 1];
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.fillStyle = hexA(warm, 0.85);
+              ctx.beginPath();
+              ctx.arc(lead[0], lead[1], Math.max(2.5, strokeW(cur) * 0.16), 0, TAU);
+              ctx.fill();
+            }
             ctx.restore();
           }
         }
@@ -1451,23 +1856,31 @@
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       const w = Math.max(2.6, Math.min(11, m.s * 1.75));
-      for (let i = 1; i < ink.length; i++) {
-        const a = ink[i - 1];
-        const b = ink[i];
-        if (a.stroke !== b.stroke) continue;
-        const ax = m.ox + a.x * m.s;
-        const ay = m.oy + a.y * m.s;
-        const bx = m.ox + b.x * m.s;
-        const by = m.oy + b.y * m.s;
-        // break long segments (fast flicks) so the trail never cuts across the glyph
-        const len = Math.hypot(bx - ax, by - ay);
-        if (len > m.s * 14) continue;
-        ctx.strokeStyle = b.on && a.on ? hexA(HC ? '#ffffff' : accent2, b.on ? 0.62 : 0.5) : hexA('#ff8f8f', 0.55);
-        ctx.lineWidth = w * (b.on ? 1 : 0.8);
-        ctx.beginPath();
-        ctx.moveTo(ax, ay);
-        ctx.lineTo(bx, by);
-        ctx.stroke();
+      for (let pass = 0; pass < (HC ? 1 : 2); pass++) {
+        for (let i = 1; i < ink.length; i++) {
+          const a = ink[i - 1];
+          const b = ink[i];
+          if (a.stroke !== b.stroke) continue;
+          const ax = m.ox + a.x * m.s;
+          const ay = m.oy + a.y * m.s;
+          const bx = m.ox + b.x * m.s;
+          const by = m.oy + b.y * m.s;
+          // break long segments (fast flicks) so the trail never cuts across the glyph
+          const len = Math.hypot(bx - ax, by - ay);
+          if (len > m.s * 14) continue;
+          const fade = 0.42 + 0.58 * (i / ink.length);
+          if (pass === 0) {
+            ctx.strokeStyle = b.on && a.on ? hexA(HC ? '#ffffff' : accent2, (b.on ? 0.36 : 0.26) * fade) : hexA('#ff8f8f', 0.3);
+            ctx.lineWidth = w * (b.on ? 2.35 : 1.6);
+          } else {
+            ctx.strokeStyle = b.on && a.on ? hexA(HC ? '#ffffff' : accent2, (b.on ? 0.62 : 0.5) * fade) : hexA('#ff8f8f', 0.55);
+            ctx.lineWidth = w * (b.on ? 0.95 : 0.8);
+          }
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -1477,12 +1890,24 @@
       let px = m.ox + gx * m.s;
       let py = m.oy + gy * m.s;
       if (st.nudgeFx > 0) px += Math.sin(tsec * 46) * 7 * st.nudgeFx;
-      const swPx = glyph().sw * m.s;
+      const swMul = host.strokeScale ? host.strokeScale() : 1;
+      const swPx = glyph().sw * m.s * swMul;
       const base = Math.max(9, swPx * 0.62);
       const pulse = CALM ? 1 : 1 + 0.1 * Math.sin(tsec * 3.6);
       ctx.save();
+      // halo behind the start star
+      if (!HC) {
+        const hg = ctx.createRadialGradient(px, py, 0, px, py, base * 3.6);
+        hg.addColorStop(0, hexA(accent2, 0.32));
+        hg.addColorStop(0.45, hexA(accent, 0.12));
+        hg.addColorStop(1, hexA(accent, 0));
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(px, py, base * 3.6, 0, TAU);
+        ctx.fill();
+      }
       // pulsing ring
-      ctx.strokeStyle = hexA(accent2, HC ? 0.95 : 0.65);
+      ctx.strokeStyle = hexA(accent2, HC ? 0.95 : 0.72);
       ctx.lineWidth = Math.max(1.6, swPx * 0.075);
       ctx.globalAlpha = 1;
       ctx.beginPath();
@@ -1493,6 +1918,22 @@
         ctx.beginPath();
         ctx.arc(px, py, base * (1.75 + 0.25 * Math.sin(tsec * 3.6 + 1.2)), 0, TAU);
         ctx.stroke();
+        // orbiting dashed bezel + tiny satellite star
+        ctx.save();
+        ctx.globalAlpha = HC ? 0.85 : 0.5;
+        ctx.translate(px, py);
+        ctx.rotate(tsec * 0.55);
+        ctx.setLineDash([3, 6]);
+        ctx.strokeStyle = hexA(accent, 0.7);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, base * 2.15, 0, TAU);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = accent;
+        drawStarShape(ctx, base * 2.15, 0, Math.max(2.2, base * 0.19), 4, 0.28);
+        ctx.fill();
+        ctx.restore();
         ctx.globalAlpha = 1;
       }
       // bright 4-point star
@@ -1534,20 +1975,31 @@
     }
     function drawCometPx(ctx, px, py, color, HC, tsec, type, big) {
       const m = st.m;
-      const swPx = glyph().sw * m.s;
+      const swMul = host.strokeScale ? host.strokeScale() : 1;
+      const swPx = glyph().sw * m.s * swMul;
       const r = Math.max(7, swPx * (big ? 0.52 : 0.44)) * (HC ? 1 : 1 + 0.06 * Math.sin(tsec * 6));
       ctx.save();
       if (!HC) {
         ctx.globalCompositeOperation = 'lighter';
-        const gr = ctx.createRadialGradient(px, py, 0, px, py, r * 2.9);
-        gr.addColorStop(0, hexA('#ffffff', 0.95));
-        gr.addColorStop(0.22, hexA(color, 0.72));
-        gr.addColorStop(0.55, hexA(color, 0.24));
+        const gr = ctx.createRadialGradient(px, py, 0, px, py, r * 3.4);
+        gr.addColorStop(0, hexA('#ffffff', 0.98));
+        gr.addColorStop(0.2, hexA(color, 0.78));
+        gr.addColorStop(0.5, hexA(color, 0.26));
         gr.addColorStop(1, hexA(color, 0));
         ctx.fillStyle = gr;
         ctx.beginPath();
-        ctx.arc(px, py, r * 2.9, 0, TAU);
+        ctx.arc(px, py, r * 3.4, 0, TAU);
         ctx.fill();
+        // sparkling dust orbiting the comet head
+        for (let i = 0; i < 3; i++) {
+          const a = tsec * (2.4 + i * 0.5) + i * 2.1;
+          const rr = r * (1.55 + i * 0.36);
+          ctx.globalAlpha = 0.72 - i * 0.16;
+          ctx.fillStyle = i === 0 ? '#ffffff' : color;
+          drawStarShape(ctx, px + Math.cos(a) * rr, py + Math.sin(a) * rr * 0.72, Math.max(1.5, r * (0.22 - i * 0.03)), 4, 0.26);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
         ctx.fillStyle = '#ffffff';
         drawStarShape(ctx, px, py, r * 1.12, 4, 0.3);
         ctx.fill();
@@ -1688,6 +2140,7 @@
         const c = J.course(st.courseId);
         ch = first ? c.chars.find((x) => starsOf(x) < 3) || st.ch : st.ch;
       }
+      if (courseLocked(J.courseOf(ch).id)) ch = fallbackGlyph();
       selectGlyph(ch, { voice: false });
       computeMetrics();
       renderAll(true);
@@ -1705,6 +2158,7 @@
       st.ink = [];
       st.hover = null;
       st.celebrateAt = 0;
+      st.pendingCelebrateCourse = null;
       host.cancelSpeech();
       if (el.done) el.done.hidden = true;
     }
@@ -1780,6 +2234,12 @@
       if (key === ' ' || key === 'Enter') {
         ev.preventDefault();
         st.keyboard = true;
+        if (st.S && st.S.finished) {
+          const target = st.S.repeatTarget == null ? 1 : st.S.repeatTarget;
+          const done = Number(st.S.repeatDone) || 0;
+          if (target !== 1 && (target === 0 || done < target)) repeatGlyph();
+          return true;
+        }
         startDemo();
         return true;
       }
@@ -1887,12 +2347,23 @@
         startDemo();
       });
       on(el.guideSwitch, 'click', () => toggleGuide());
+      on(el.repeatSwitch, 'click', (ev) => {
+        Garak.dom.ripple(ev.currentTarget, ev);
+        toggleRepeat();
+      });
+      on(el.repeatCount, 'click', (ev) => {
+        const b = ev.target instanceof Element ? ev.target.closest('[data-repeat-count]') : null;
+        if (!b) return;
+        Garak.dom.ripple(b, ev);
+        setRepeatCount(b.dataset.repeatCount);
+      });
       on(el.done, 'click', (ev) => {
         const b = ev.target instanceof Element ? ev.target.closest('[data-done]') : null;
         if (!b) return;
         Garak.dom.ripple(b, ev);
         host.audio.click();
-        if (b.dataset.done === 'again') retryGlyph();
+        if (b.dataset.done === 'repeat') repeatGlyph();
+        else if (b.dataset.done === 'again') retryGlyph();
         else nextGlyph();
       });
       on(el.celebrate, 'click', onCelebrateClick);
@@ -1930,6 +2401,8 @@
         selectGlyph,
         setCourse,
         summary,
+        onSettingsChange,
+        resetProgress,
       };
       root.__GA_TRACE_READY__ = true;
     }
@@ -1945,6 +2418,8 @@
       theme: () => course().theme,
       selectGlyph,
       setCourse,
+      onSettingsChange,
+      resetProgress,
       current: () => ({ ch: st.ch, course: st.courseId }),
       isActive: () => st.active,
     };

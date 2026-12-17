@@ -12,7 +12,10 @@
     "en": "GANADA · MELODY OF THE STARS",
     "desc": "Return the forty scattered Hangul letters to their constellations and restore the melody of sound. Consonants and vowels, doubled letters and blended glides — each becomes a star in the sky.",
     "menuLabel": "Choose a constellation",
-    "foot": "Drag · Click · ← → Enter · H hint · R replay voice · Esc pause"
+    "foot": "Drag · Click · ← → Enter · H hint · R replay voice · Esc pause",
+    "teacherRepeat": "Repeat ×{n}",
+    "teacherRepeatEndless": "Repeat on",
+    "teacherActive": "Teacher options"
   },
   "menu": {
     "story": {
@@ -28,6 +31,11 @@
       "cta": "Start tracing",
       "continue": "Keep tracing",
       "allDone": "All 40 traced!"
+    },
+    "teacher": {
+      "title": "Teacher Options",
+      "desc": "Set repeat counts, stroke width, model/whisper access, course lock and progress.",
+      "cta": "Open teacher settings"
     },
     "endless": {
       "title": "Endless Melody",
@@ -279,6 +287,7 @@
     "howto": "How to play",
     "tts": "Read aloud",
     "a11y": "Read-aloud & access",
+    "teacher": "Teacher options",
     "giveUp": "Leave the verse",
     "resume": "Resume",
     "restart": "Replay this verse"
@@ -330,7 +339,8 @@
     "li4": "Consecutive correct placements raise Harmony and earn more Light; a miss breaks the chain. In Endless Melody a miss also costs a life star.",
     "li5": "Each press of the ? hint button climbs one of four steps, from a gentle rule reminder to marking the exact seat. Every step costs 150 Light and forfeits the Flawless and Silent bonuses.",
     "li6": "Keyboard: ← → move between empty seats, Enter or Space to place, H for a hint, Esc to pause.",
-    "li7": "Open 'Read-aloud · Access' on the home screen to toggle Chrome read-aloud, text size, high contrast and a calm screen. Hints and guidance can be heard as well as read."
+    "li7": "Open 'Read-aloud · Access' on the home screen to toggle Chrome read-aloud, text size, high contrast and a calm screen. Hints and guidance can be heard as well as read.",
+    "li8": "Open 'Teacher Options' on the home screen to set tracing repeats (3, 5, 10 or endless), stroke width, model-stroke and star-whisper access, course order lock, the hint ceiling and progress reset."
   },
   "daily": {
     "title": "Today's Star",
@@ -385,6 +395,7 @@
       "4": "Answer seat"
     },
     "ttsLabel": "Hint {level}. {tier}.",
+    "capReached": "Teacher options limit hints to level {max}.",
     "l1": {
       "consPlain": "This star is a plain consonant: {chName}. Remember the order of the 19 consonants.",
       "consDouble": "This star is a doubled consonant: {chName}. A doubled letter comes right after the plain letter it doubles.",
@@ -431,6 +442,20 @@
     "guideDesc": "On shows the dashed star path to follow. Off asks you to write from memory.",
     "guideOn": "Guide path on.",
     "guideOff": "Guide path off — write from memory!",
+    "repeatTitle": "Repeat tracing",
+    "repeatDesc": "Trace the same letter again the set number of times. After each finish, use 'Trace again' to continue.",
+    "repeatCountLabel": "Repeat count",
+    "repeatTimes": "×{n}",
+    "repeatEndless": "Endless",
+    "repeatOn": "Repeat tracing on · {n}",
+    "repeatOff": "Repeat tracing off.",
+    "repeat": {
+      "progress": "Repeat {n} / {total}"
+    },
+    "demoOff": "Model stroke is locked in teacher options.",
+    "whisperOff": "Star whisper is locked in teacher options.",
+    "lockedTab": "Locked",
+    "courseLocked": "Course order lock is on in teacher options. Finish the earlier course first.",
     "prev": "Previous letter",
     "prevShort": "Prev",
     "again": "Trace this letter again",
@@ -482,7 +507,8 @@
       "restart": "Starting this stroke again.",
       "nextStroke": "Nice! The next stroke starts on the new glowing star.",
       "done": "You earned {stars} star(s)!",
-      "doneCard": "The constellation is awake! Ready for the next letter?"
+      "doneCard": "The constellation is awake! Ready for the next letter?",
+      "repeat": "{n} / {total} — trace the same letter again."
     },
     "done": {
       "kicker": "Constellation awake",
@@ -493,7 +519,9 @@
       "accuracy": "Accuracy {n}%",
       "points": "Starlight +{n}",
       "record": "New best!",
-      "scaffold": "Model stroke used"
+      "scaffold": "Model stroke used",
+      "repeatAgain": "Trace again ({n}/{total})",
+      "repeatComplete": "Repeats complete"
     },
     "celebrate": {
       "kicker": "A constellation complete",
@@ -515,7 +543,8 @@
       "demo": "Watch me. Stroke {n} of {name}: {kind}.",
       "done1": "{name}, you finished it. One star!",
       "done2": "{name}, well traced! Two stars!",
-      "done3": "{name}, beautifully traced! Three stars!"
+      "done3": "{name}, beautifully traced! Three stars!",
+      "repeat": "{name}, repeat {n}. Trace the same letter once more."
     },
     "tip": {
       "giyeok": "Go across, then bend down — one stroke without lifting your finger.",
@@ -595,5 +624,36 @@
     "step3": "3 · Strong — neighbours and empty-seat range",
     "step4": "4 · Answer — marks the exact seat",
     "saved": "Settings saved."
+  },
+  "teacher": {
+    "kicker": "Classroom · individual support",
+    "title": "Teacher Options",
+    "desc": "Adjust repeat practice, scaffolds and hint limits for each student. Every setting is saved on this device and applies to tracing and puzzles immediately.",
+    "repeatTitle": "Repeat tracing",
+    "repeatDesc": "When on, trace the same letter the set number of times before moving on.",
+    "repeatCount": "Repeat count",
+    "repeatNote": "Use 'Trace again' on the completion card (or Space/Enter on the canvas) for the next repetition. Choosing a count turns repeats on automatically.",
+    "guideTitle": "Show guide path",
+    "guideDesc": "Choose whether the dashed star path is shown by default. Off becomes 'write alone' from memory.",
+    "strokeWidth": "Tracing stroke width",
+    "widthNormal": "Normal",
+    "widthBold": "Bold",
+    "widthXBold": "Extra bold",
+    "allowDemo": "Allow model stroke",
+    "allowDemoDesc": "When on, the model comet can demonstrate a stroke.",
+    "allowWhisper": "Allow star whisper",
+    "allowWhisperDesc": "When on, the writing-method whisper is available as text and Chrome TTS.",
+    "lockCourses": "Lock course order",
+    "lockCoursesDesc": "When on, the next course opens only after the previous course is complete.",
+    "hintTitle": "Puzzle hint ceiling",
+    "hintDesc": "Choose how many ? hint tiers are allowed. Level 4 marks the answer seat; levels 1–3 give only rules, origins and ranges.",
+    "levelLabel": "Level {n}",
+    "progressTitle": "Learning progress",
+    "progressSummary": "Tracing {done}/{total} letters · {stars}/{max} stars · {plays} plays · Story stars {story}/{storyMax}",
+    "resetTrace": "Reset tracing progress",
+    "resetTraceConfirm": "Press again to reset",
+    "resetTraceDone": "Tracing progress reset.",
+    "resetTeacher": "Reset teacher settings",
+    "resetTeacherDone": "Teacher settings restored to defaults."
   }
 }

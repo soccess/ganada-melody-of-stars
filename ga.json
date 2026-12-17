@@ -2,10 +2,10 @@
   "id": "ganada-melody-of-stars",
   "title": "가나다: 별의 가락",
   "subtitle": "GANADA: Melody of the Stars",
-  "version": "1.2.0",
-  "tagline": "흩어진 한글 자모 마흔 개를 별자리로 되돌리는 소리의 퍼즐. 닿소리와 홀소리, 쌍자음과 겹모음의 순서를 별을 놓으며 몸으로 익힌다. 기초단계 '별길 따라쓰기'에서는 마흔 자모의 필순대로 손가락으로 별길을 그어 별자리를 깨우고, 획마다 오음계 가락이 울린다. 특수교육대상 학생을 위해 크롬 TTS 읽어주기, 약한 힌트에서 정답 자리까지 이어지는 네 단계 힌트, 따라쓰기의 별의 속삭임·시범 보기, 고대비·글자 크기·차분한 화면을 갖췄다.",
+  "version": "1.3.0",
+  "tagline": "흩어진 한글 자모 마흔 개를 별자리로 되돌리는 소리의 퍼즐. 닿소리와 홀소리, 쌍자음과 겹모음의 순서를 별을 놓으며 몸으로 익힌다. 기초단계 '별길 따라쓰기'에서는 마흔 자모의 필순대로 손가락으로 별길을 그어 별자리를 깨우고, 획마다 오음계 가락이 울린다. 특수교육대상 학생을 위해 크롬 TTS 읽어주기, 약한 힌트에서 정답 자리까지 이어지는 네 단계 힌트, 따라쓰기의 별의 속삭임·시범 보기, 고대비·글자 크기·차분한 화면을 갖췄다. 교사 옵션으로 같은 글자를 3·5·10회 또는 끝없이 반복해 쓰기, 획 두께, 시범·속삭임 허용, 힌트 최대 단계, 코스 순서 잠금, 진행 초기화를 조절하며, 별길 캔버스와 하늘은 은하수·달·별자리·한옥 실루엣·천체 관측 창 연출로 전면 업그레이드되었다.",
   "domain": "한글 자모의 정식 순서(닿소리 19자, 홀소리 21자, 쌍자음의 위치, 겹모음의 위치, 음절 가~하 14자)와 자모 40자의 필순(교과서 손글씨 쓰는 순서와 방향)",
-  "knowledgeGoal": "이웃한 씨앗 별 사이의 빈자리를 한글 자모의 정식 순서(닿소리 ㄱ→ㅎ, 홀소리 ㅏ→ㅣ, 쌍소리는 홑소리 바로 뒤, 겹모음은 뿌리 홑모음 곁)에 맞게 채운다. 별길 따라쓰기에서는 시작 별에서 손가락을 대고 각 자모를 필순(위→아래, 왼→오른쪽, 꺾어 쓰는 한 획, ㅇ은 위에서 시계 반대 방향, 쌍자음·겹모음은 왼쪽 다음 오른쪽)대로 따라 그어 별자리를 완성한다.",
+  "knowledgeGoal": "이웃한 씨앗 별 사이의 빈자리를 한글 자모의 정식 순서(닿소리 ㄱ→ㅎ, 홀소리 ㅏ→ㅣ, 쌍소리는 홑소리 바로 뒤, 겹모음은 뿌리 홑모음 곁)에 맞게 채운다. 별길 따라쓰기에서는 시작 별에서 손가락을 대고 각 자모를 필순(위→아래, 왼→오른쪽, 꺾어 쓰는 한 획, ㅇ은 위에서 시계 반대 방향, 쌍자음·겹모음은 왼쪽 다음 오른쪽)대로 따라 그어 별자리를 완성하며, 교사가 정한 반복 횟수만큼 같은 자모를 되풀이해 필순을 몸에 익힌다.",
   "genre": "puzzle",
   "minutes": 15,
   "entry": "game/index.html",
@@ -62,7 +62,11 @@
         "traceTracing": { "type": "boolean" },
         "traceAssists": { "type": "integer", "minimum": 0 },
         "traceTips": { "type": "integer", "minimum": 0 },
-        "tracePhase": { "type": "string" }
+        "tracePhase": { "type": "string" },
+        "traceRepeatTarget": { "type": "integer", "minimum": 0 },
+        "traceRepeatDone": { "type": "integer", "minimum": 0 },
+        "traceIteration": { "type": "integer", "minimum": 1 },
+        "traceRepeatRemaining": { "type": "boolean" }
       }
     },
     "actionSpace": {
@@ -89,6 +93,7 @@
       },
       "demo": {},
       "retry": {},
+      "repeat": {},
       "tip": {}
     },
     "seats": { "mode": "turn", "ids": ["player"] },
@@ -115,6 +120,15 @@
         "description": "자모 40자의 필순을 떠올려 시작 별에서 점선 별길을 손가락으로 따라 그린다. 획을 필순대로, 시작 별에서, 별길 안쪽으로 그을수록 정확도와 별이 올라가고(3·2·1별), 막히면 '별의 속삭임'(획 이름·방향 안내)과 '시범 보기'(한 획을 혜성으로 그어 보여 주는 발판, 별 2개 상한)가 돕는다.",
         "eval": { "split": "heldout", "metrics": ["success", "stars", "accuracy"] },
         "leakCheck": "따라쓰기는 모든 획의 별길을 화면에 보여 주므로 숨은 미래 정보가 없다. 난수와 쓰이지 않는 표식만 바꾼 두 변형(counterfactual)에서 관찰·합법 행동이 같은지 확인하고, informed와 legal-random 기준선을 scripts/benchmark-trace.mjs로 비교한다.",
+        "bridge": "window.__GA_TRACE__ (v1)",
+        "rules": "game/trace-rules.js",
+        "knowledge": ["K6"]
+      },
+      {
+        "id": "hangul-jamo-repeat-practice",
+        "description": "교사 옵션의 반복 횟수(3·5·10회 또는 0=계속)만큼 같은 자모를 반복해 따라 쓴다. 완성 상태에서만 repeat 행동이 합법이며, 반복이 남아 있으면 repeatDone과 iteration이 증가하고 남은 횟수가 0이 되면 repeat가 합법 행동에서 사라진다. retry는 반복 횟수 설정은 유지한 채 반복 계수만 처음으로 되돌린다.",
+        "eval": { "split": "heldout", "metrics": ["success", "stars", "repeatDone"] },
+        "leakCheck": "반복 설정과 남은 횟수는 관찰에 공개되며, 반복 중에도 숨은 미래 정보가 없다. 난수와 쓰이지 않는 표식만 바꾼 두 변형(counterfactual)에서 관찰·합법 행동이 같은지 확인한다.",
         "bridge": "window.__GA_TRACE__ (v1)",
         "rules": "game/trace-rules.js",
         "knowledge": ["K6"]

@@ -13,6 +13,14 @@
 
   const params = new URLSearchParams(location.search);
   const FAST = params.has('fast');
+  // Optional deep-link override for repeat practice: ?repeat=3 | 5 | 10 | 0 (endless)
+  const REPEAT_OVERRIDE = (() => {
+    if (!params.has('repeat')) return null;
+    const raw = String(params.get('repeat') || '').trim().toLowerCase();
+    if (raw === '' || raw === 'inf' || raw === 'endless' || raw === '∞' || raw === '0') return 0;
+    const n = Math.round(Number(raw));
+    return Number.isFinite(n) && n >= 1 ? clamp(n, 1, 99) : null;
+  })();
   const motionQuery = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
   let CALM = FAST || !!(motionQuery && motionQuery.matches);
 
@@ -82,6 +90,14 @@
       contrast: 'normal',
       calm: false,
       traceGuide: true,
+      // teacher options (persisted on this device)
+      traceRepeat: false,
+      traceRepeatCount: 5,
+      traceStrokeWidth: 'normal',
+      allowDemo: true,
+      allowWhisper: true,
+      hintMaxLevel: 4,
+      lockCourses: false,
     },
     story: {},
     bestEndless: 0,
@@ -96,6 +112,16 @@
     const out = JSON.parse(JSON.stringify(DEFAULT_SAVE));
     if (!raw || typeof raw !== 'object') return out;
     out.settings = Object.assign(out.settings, raw.settings || {});
+    // sanitise teacher options loaded from older saves / manual edits
+    const repCount = Number(out.settings.traceRepeatCount);
+    out.settings.traceRepeatCount = repCount === 0 || repCount === 3 || repCount === 5 || repCount === 10 ? repCount : 5;
+    out.settings.traceRepeat = out.settings.traceRepeat === true;
+    out.settings.traceStrokeWidth = ['normal', 'bold', 'xbold'].indexOf(out.settings.traceStrokeWidth) >= 0 ? out.settings.traceStrokeWidth : 'normal';
+    out.settings.allowDemo = out.settings.allowDemo !== false;
+    out.settings.allowWhisper = out.settings.allowWhisper !== false;
+    const hm = Math.round(Number(out.settings.hintMaxLevel));
+    out.settings.hintMaxLevel = Number.isFinite(hm) ? clamp(hm, 1, 4) : 4;
+    out.settings.lockCourses = out.settings.lockCourses === true;
     out.story = raw.story && typeof raw.story === 'object' ? raw.story : {};
     out.daily = raw.daily && typeof raw.daily === 'object' ? raw.daily : {};
     out.bestEndless = Number(raw.bestEndless) || 0;
@@ -176,6 +202,27 @@
     const n = Number(v);
     return n === 0.7 || n === 1.1 ? n : 0.9;
   }
+  function teacherHintMax() {
+    const n = Math.round(Number(save.settings.hintMaxLevel));
+    return Number.isFinite(n) ? clamp(n, 1, 4) : 4;
+  }
+  function repeatTargetSetting() {
+    if (REPEAT_OVERRIDE != null) return REPEAT_OVERRIDE;
+    if (save.settings.traceRepeat !== true) return 1;
+    const n = Number(save.settings.traceRepeatCount);
+    if (n === 0) return 0;
+    return n === 3 || n === 5 || n === 10 ? n : 5;
+  }
+  function teacherStrokeScale() {
+    const w = save.settings.traceStrokeWidth;
+    return w === 'bold' ? 1.18 : w === 'xbold' ? 1.36 : 1;
+  }
+  function applyTeacherSettings() {
+    const s = save.settings;
+    app.dataset.strokeWidth = s.traceStrokeWidth || 'normal';
+    app.dataset.traceRepeat = s.traceRepeat === true ? 'on' : 'off';
+    app.dataset.teacherLock = s.lockCourses === true ? 'on' : 'off';
+  }
   function applyA11ySettings() {
     const s = save.settings;
     const size = s.textSize === 'large' || s.textSize === 'xlarge' ? s.textSize : 'normal';
@@ -192,6 +239,7 @@
     tts.setLang(currentLang());
     tts.setVoice(s.ttsVoice || null);
     document.documentElement.dataset.tts = s.tts !== false ? 'on' : 'off';
+    applyTeacherSettings();
   }
   applyA11ySettings();
   if (motionQuery && typeof motionQuery.addEventListener === 'function') {
@@ -447,7 +495,8 @@
     }
     const text = t(key, display);
     const ttsText = t('hint.ttsLabel', { level: lvl, tier }) + ' ' + t(key, speech);
-    return Object.assign({}, d, { tier, key, text, ttsText });
+    const maxLevel = Math.min(d.maxLevel || RULES.constants.HINT_TIERS, teacherHintMax());
+    return Object.assign({}, d, { tier, key, text, ttsText, maxLevel });
   }
   function updateHintDots(level) {
     $$('#hint-dots i').forEach((dot, i) => dot.classList.toggle('on', i < level));
@@ -668,6 +717,17 @@
       else if (ts.done > 0) tb.innerHTML = `${ICONS.star} ${ts.stars}/${ts.max}`;
       else tb.innerHTML = '';
     }
+    const tbadge = $('#home-teacher-badge');
+    if (tbadge) {
+      if (save.settings.traceRepeat === true) {
+        const target = repeatTargetSetting();
+        tbadge.textContent = target === 0 ? t('home.teacherRepeatEndless') : t('home.teacherRepeat', { n: target });
+      } else if (save.settings.lockCourses === true || teacherHintMax() < 4) {
+        tbadge.textContent = t('home.teacherActive');
+      } else {
+        tbadge.textContent = '';
+      }
+    }
     const ll = $('#btn-locale-label');
     if (ll) ll.textContent = i18n.locale === 'ko' ? '한국어' : 'English';
     const fv = $('#foot-engine-version');
@@ -697,6 +757,9 @@
     } else if (go === 'a11y') {
       audio.click();
       showA11yModal(false);
+    } else if (go === 'teacher') {
+      audio.click();
+      showTeacherModal(false);
     }
   }
 
@@ -1052,7 +1115,7 @@
     }
     const hintBtn = $('#btn-hint');
     const hintsLeft = S.hintsLeft;
-    const maxLevel = RULES.constants.HINT_TIERS;
+    const maxLevel = Math.min(RULES.constants.HINT_TIERS, teacherHintMax());
     const level = S.hintLevel || 0;
     const nextLevel = Math.min(level + 1, maxLevel);
     const canHint = !!(S.active && hintsLeft !== 0 && level < maxLevel && bridge.status() === 'playing');
@@ -1287,6 +1350,13 @@
   }
   function requestHint() {
     if (!canInteract()) return;
+    const Sh = bridge.state();
+    const cap = teacherHintMax();
+    if (Sh && (Sh.hintLevel || 0) >= cap) {
+      audio.sfx('deny');
+      toast(t('hint.capReached', { max: cap }));
+      return;
+    }
     const res = bridge.step('hint');
     if (!res || !res.ok) {
       audio.sfx('deny');
@@ -2036,6 +2106,7 @@
         <div class="toggle-row"><span>${esc(t('pause.sfx'))}</span><button class="switch" type="button" data-toggle="sfx" aria-checked="${sfx}" aria-label="${esc(t('pause.sfx'))}"><i></i></button></div>
         <div class="toggle-row"><span>${esc(t('pause.tts'))}</span><button class="switch" type="button" data-toggle="tts" aria-checked="${ttsOn}" aria-label="${esc(t('pause.tts'))}"><i></i></button></div>
         <div class="toggle-row"><span>${esc(t('pause.a11y'))}</span><button class="pill-toggle" type="button" data-toggle="a11y">${esc(t('pause.a11y'))}</button></div>
+        <div class="toggle-row"><span>${esc(t('pause.teacher'))}</span><button class="pill-toggle" type="button" data-toggle="teacher">${esc(t('pause.teacher'))}</button></div>
         <div class="toggle-row"><span>${esc(t('pause.language'))}</span><button class="pill-toggle" type="button" data-toggle="locale">${cur} ⇄ ${other}</button></div>
         <div class="toggle-row"><span>${esc(t('pause.howto'))}</span><button class="pill-toggle" type="button" data-toggle="howto">${esc(t('pause.howto'))}</button></div>
       </div>
@@ -2069,6 +2140,9 @@
         } else if (kind === 'a11y') {
           audio.click();
           showA11yModal(true);
+        } else if (kind === 'teacher') {
+          audio.click();
+          showTeacherModal(true);
         } else if (kind === 'locale') {
           setLocale(i18n.locale === 'ko' ? 'en' : 'ko');
         } else if (kind === 'howto') {
@@ -2120,7 +2194,7 @@
   }
 
   function showHowtoModal(fromPause) {
-    const items = [1, 2, 3, 4, 5, 6, 7].map((i) => `<li>${esc(t('howto.li' + i))}</li>`).join('');
+    const items = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<li>${esc(t('howto.li' + i))}</li>`).join('');
     const html = `<button class="m-close" type="button" data-close="1" aria-label="${esc(t('actions.close'))}">${ICONS.close}</button>
       <div class="m-kicker">${esc(t('brand.engine'))}</div>
       <h2 class="m-title">${esc(t('howto.title'))}</h2>
@@ -2371,6 +2445,223 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Teacher options: repeat tracing, stroke width, scaffolding gates,
+  // hint ceiling, course lock and progress management (persisted per device).
+  // ---------------------------------------------------------------------------
+  function teacherTraceSummary() {
+    const ts = traceView ? traceView.summary() : { done: 0, total: 40, stars: 0, max: 120 };
+    const plays = Number(save.trace && save.trace.plays) || 0;
+    return t('teacher.progressSummary', {
+      done: ts.done,
+      total: ts.total,
+      stars: ts.stars,
+      max: ts.max,
+      plays,
+      story: totalStoryStars(),
+      storyMax: MAX_STARS,
+    });
+  }
+  function showTeacherModal(fromPause) {
+    const s = save.settings;
+    const seg = (kind, value, label, items) =>
+      `<div class="seg" role="radiogroup" aria-label="${esc(label)}">` +
+      items
+        .map(
+          (it) =>
+            `<button class="seg-btn${String(it.value) === String(value) ? ' selected' : ''}" type="button" role="radio" aria-checked="${String(it.value) === String(value)}" data-teacher-seg="${kind}" data-value="${esc(it.value)}">${esc(it.label)}</button>`
+        )
+        .join('') +
+      `</div>`;
+    const repVal = s.traceRepeat === true ? s.traceRepeatCount : 5;
+    const widthVal = s.traceStrokeWidth || 'normal';
+    const hintVal = teacherHintMax();
+    const html = `<button class="m-close" type="button" data-close="1" aria-label="${esc(t('actions.close'))}">${ICONS.close}</button>
+      <div class="m-kicker">${esc(t('teacher.kicker'))}</div>
+      <h2 class="m-title">${esc(t('teacher.title'))}</h2>
+      <p class="m-desc">${esc(t('teacher.desc'))}</p>
+      <div class="a11y-panel teacher-panel">
+        <div class="a11y-block">
+          <div class="a11y-row">
+            <div class="a11y-text"><strong>${esc(t('teacher.repeatTitle'))}</strong><small>${esc(t('teacher.repeatDesc'))}</small></div>
+            <button class="switch a11y-switch" type="button" role="switch" data-teacher-toggle="traceRepeat" aria-checked="${s.traceRepeat === true}" aria-label="${esc(t('teacher.repeatTitle'))}"><i></i></button>
+          </div>
+          <div class="a11y-field">
+            <span class="a11y-label">${esc(t('teacher.repeatCount'))}</span>
+            ${seg('traceRepeatCount', repVal, t('teacher.repeatCount'), [
+              { value: 3, label: t('trace.repeatTimes', { n: 3 }) },
+              { value: 5, label: t('trace.repeatTimes', { n: 5 }) },
+              { value: 10, label: t('trace.repeatTimes', { n: 10 }) },
+              { value: 0, label: t('trace.repeatEndless') },
+            ])}
+          </div>
+          <p class="a11y-note">${esc(t('teacher.repeatNote'))}</p>
+        </div>
+        <div class="a11y-block">
+          <div class="a11y-row">
+            <div class="a11y-text"><strong>${esc(t('teacher.guideTitle'))}</strong><small>${esc(t('teacher.guideDesc'))}</small></div>
+            <button class="switch a11y-switch" type="button" role="switch" data-teacher-toggle="traceGuide" aria-checked="${s.traceGuide !== false}" aria-label="${esc(t('teacher.guideTitle'))}"><i></i></button>
+          </div>
+          <div class="a11y-field">
+            <span class="a11y-label">${esc(t('teacher.strokeWidth'))}</span>
+            ${seg('traceStrokeWidth', widthVal, t('teacher.strokeWidth'), [
+              { value: 'normal', label: t('teacher.widthNormal') },
+              { value: 'bold', label: t('teacher.widthBold') },
+              { value: 'xbold', label: t('teacher.widthXBold') },
+            ])}
+          </div>
+          <div class="a11y-row">
+            <div class="a11y-text"><strong>${esc(t('teacher.allowDemo'))}</strong><small>${esc(t('teacher.allowDemoDesc'))}</small></div>
+            <button class="switch a11y-switch" type="button" role="switch" data-teacher-toggle="allowDemo" aria-checked="${s.allowDemo !== false}" aria-label="${esc(t('teacher.allowDemo'))}"><i></i></button>
+          </div>
+          <div class="a11y-row">
+            <div class="a11y-text"><strong>${esc(t('teacher.allowWhisper'))}</strong><small>${esc(t('teacher.allowWhisperDesc'))}</small></div>
+            <button class="switch a11y-switch" type="button" role="switch" data-teacher-toggle="allowWhisper" aria-checked="${s.allowWhisper !== false}" aria-label="${esc(t('teacher.allowWhisper'))}"><i></i></button>
+          </div>
+          <div class="a11y-row">
+            <div class="a11y-text"><strong>${esc(t('teacher.lockCourses'))}</strong><small>${esc(t('teacher.lockCoursesDesc'))}</small></div>
+            <button class="switch a11y-switch" type="button" role="switch" data-teacher-toggle="lockCourses" aria-checked="${s.lockCourses === true}" aria-label="${esc(t('teacher.lockCourses'))}"><i></i></button>
+          </div>
+        </div>
+        <div class="a11y-block">
+          <div class="a11y-field">
+            <span class="a11y-label">${esc(t('teacher.hintTitle'))}</span>
+            ${seg('hintMaxLevel', hintVal, t('teacher.hintTitle'), [
+              { value: 1, label: t('teacher.levelLabel', { n: 1 }) },
+              { value: 2, label: t('teacher.levelLabel', { n: 2 }) },
+              { value: 3, label: t('teacher.levelLabel', { n: 3 }) },
+              { value: 4, label: t('teacher.levelLabel', { n: 4 }) },
+            ])}
+          </div>
+          <p class="a11y-note">${esc(t('teacher.hintDesc'))}</p>
+        </div>
+        <div class="a11y-block">
+          <div class="a11y-text"><strong>${esc(t('teacher.progressTitle'))}</strong><small id="teacher-progress-summary">${esc(teacherTraceSummary())}</small></div>
+          <div class="teacher-actions">
+            <button class="btn small danger ghost" type="button" data-teacher-action="resetTrace">${esc(t('teacher.resetTrace'))}</button>
+            <button class="btn small ghost" type="button" data-teacher-action="resetTeacher">${esc(t('teacher.resetTeacher'))}</button>
+          </div>
+        </div>
+      </div>
+      <div class="m-actions"><button class="btn primary" type="button" data-close="1" data-autofocus>${esc(t('actions.close'))}</button></div>`;
+    view.modalState = { type: 'teacher', payload: { fromPause: !!fromPause } };
+    const modal = openModal(html, {
+      className: 'mid left a11y-modal teacher-modal',
+      dismissible: true,
+      onEscape: () => closeModal(false),
+      onClose: () => {
+        applyTeacherSettings();
+        persist();
+        if (traceView && traceView.isActive()) traceView.onSettingsChange();
+        renderHome();
+        if (fromPause && view.paused && view.screen === 'play') showPauseModal();
+      },
+    });
+    bindClose(modal);
+    const updateSummary = () => {
+      const el = modal.querySelector('#teacher-progress-summary');
+      if (el) el.textContent = teacherTraceSummary();
+    };
+    const syncControls = () => {
+      ['traceRepeat', 'traceGuide', 'allowDemo', 'allowWhisper', 'lockCourses'].forEach((k) => {
+        const sw = modal.querySelector('[data-teacher-toggle="' + k + '"]');
+        if (sw) sw.setAttribute('aria-checked', String(save.settings[k] !== false && (k === 'traceRepeat' || k === 'lockCourses' ? save.settings[k] === true : true)));
+      });
+      const setSeg = (kind, val) => {
+        modal.querySelectorAll('[data-teacher-seg="' + kind + '"]').forEach((b) => {
+          const sel = String(b.dataset.value) === String(val);
+          b.classList.toggle('selected', sel);
+          b.setAttribute('aria-checked', String(sel));
+        });
+      };
+      setSeg('traceRepeatCount', save.settings.traceRepeatCount);
+      setSeg('traceStrokeWidth', save.settings.traceStrokeWidth || 'normal');
+      setSeg('hintMaxLevel', teacherHintMax());
+      updateSummary();
+    };
+    modal.querySelectorAll('[data-teacher-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.teacherToggle;
+        const on = btn.getAttribute('aria-checked') !== 'true';
+        save.settings[key] = on;
+        btn.setAttribute('aria-checked', String(on));
+        applyTeacherSettings();
+        persist();
+        audio.click();
+      });
+    });
+    modal.querySelectorAll('[data-teacher-seg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.teacherSeg;
+        const raw = btn.dataset.value;
+        if (kind === 'traceRepeatCount') {
+          save.settings.traceRepeatCount = Number(raw);
+          save.settings.traceRepeat = true;
+          const sw = modal.querySelector('[data-teacher-toggle="traceRepeat"]');
+          if (sw) sw.setAttribute('aria-checked', 'true');
+        } else if (kind === 'traceStrokeWidth') {
+          save.settings.traceStrokeWidth = raw;
+        } else if (kind === 'hintMaxLevel') {
+          save.settings.hintMaxLevel = Number(raw);
+        }
+        modal.querySelectorAll('[data-teacher-seg="' + kind + '"]').forEach((b) => {
+          const sel = b === btn;
+          b.classList.toggle('selected', sel);
+          b.setAttribute('aria-checked', String(sel));
+        });
+        applyTeacherSettings();
+        persist();
+        audio.click();
+      });
+    });
+    modal.querySelectorAll('[data-teacher-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.teacherAction;
+        if (act === 'resetTrace') {
+          if (btn.dataset.confirm !== '1') {
+            btn.dataset.confirm = '1';
+            btn.textContent = t('teacher.resetTraceConfirm');
+            setTimeout(() => {
+              if (btn.isConnected && btn.dataset.confirm === '1') {
+                btn.dataset.confirm = '';
+                btn.textContent = t('teacher.resetTrace');
+              }
+            }, 3500);
+            return;
+          }
+          btn.dataset.confirm = '';
+          btn.textContent = t('teacher.resetTrace');
+          save.trace = { glyphs: {}, plays: 0, bestStreak: 0 };
+          persist();
+          if (traceView) traceView.resetProgress();
+          updateSummary();
+          renderHome();
+          audio.back();
+          toast(t('teacher.resetTraceDone'), 1900);
+        } else if (act === 'resetTeacher') {
+          Object.assign(save.settings, {
+            traceRepeat: false,
+            traceRepeatCount: 5,
+            traceStrokeWidth: 'normal',
+            allowDemo: true,
+            allowWhisper: true,
+            hintMaxLevel: 4,
+            lockCourses: false,
+            traceGuide: true,
+          });
+          applyTeacherSettings();
+          applyA11ySettings();
+          persist();
+          syncControls();
+          if (traceView && traceView.isActive()) traceView.onSettingsChange();
+          renderHome();
+          audio.click();
+          toast(t('teacher.resetTeacherDone'), 1900);
+        }
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Locale switching
   // ---------------------------------------------------------------------------
   function setLocale(loc) {
@@ -2412,6 +2703,7 @@
     else if (ms.type === 'howto') showHowtoModal(ms.payload.fromPause);
     else if (ms.type === 'pause') showPauseModal();
     else if (ms.type === 'a11y') showA11yModal(ms.payload.fromPause);
+    else if (ms.type === 'teacher') showTeacherModal(ms.payload.fromPause);
     else if (ms.type === 'intro') showIntroModal();
     else if (ms.type === 'storyResult') showStoryResultModal(ms.payload.result, ms.payload.meta);
     else if (ms.type === 'endlessResult') showEndlessResultModal(ms.payload.result, ms.payload.meta);
@@ -2444,6 +2736,11 @@
       fxColors: () => (THEMES[currentTheme] && THEMES[currentTheme].fx) || THEMES.dawn.fx,
       getCalm: () => CALM || effectiveCalm(),
       isHC: () => app.dataset.contrast === 'high',
+      repeatTarget: () => repeatTargetSetting(),
+      allowDemo: () => save.settings.allowDemo !== false,
+      allowWhisper: () => save.settings.allowWhisper !== false,
+      lockCourses: () => save.settings.lockCourses === true,
+      strokeScale: () => teacherStrokeScale(),
       syncAudio: () => syncAudio(),
       goHome: () => showScreen('home'),
       openA11y: () => showA11yModal(false),

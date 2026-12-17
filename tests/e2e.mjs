@@ -375,7 +375,7 @@ console.log('Scenario 6: home locale toggle & how-to');
   await page.click('#btn-locale');
   await page.waitForTimeout(300);
   check((await page.textContent('.menu-card[data-go="story"] .menu-title')) === 'Story', 'home locale toggle switches to English');
-  check((await page.locator('.menu-card').count()) === 7, 'home menu has seven cards including tracing and accessibility');
+  check((await page.locator('.menu-card').count()) === 8, 'home menu has eight cards including tracing, teacher options and accessibility');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(overflow <= 1, 'home en: no horizontal overflow');
   await page.click('.menu-card[data-go="a11y"]');
@@ -968,6 +968,97 @@ console.log('Scenario 11: 별길 따라쓰기 — course celebration, next cours
   check(ga.legal.includes('trace-down') && ga.legal.includes('demo') && ga.legal.includes('retry') && ga.legal.includes('tip') && ga.legal.includes('wait'), 'trace bridge legal actions cover pointer, demo, retry, tip and idle');
   check(ga.obs.ch === st.ch && ga.obs.strokes === st.strokes && ga.obs.phase === 'trace' && ga.status === 'playing', 'trace observation mirrors live episode state');
   check(errors.length === 0, 'no console errors in scenario 11' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log('Scenario 12: teacher options — repeat tracing, scaffolds, hint ceiling, course lock, persistence');
+{
+  const { ctx, page, errors } = await newPage({ width: 1440, height: 900 }, '?lang=ko');
+  check((await page.locator('.menu-card').count()) === 8, 'home menu exposes eight cards including teacher options');
+  await page.click('.menu-card[data-go="teacher"]');
+  await page.waitForSelector('.teacher-modal');
+  await page.waitForTimeout(520);
+  check((await page.textContent('.teacher-modal .m-title')).includes('교사 옵션'), 'teacher options modal opens from the home card');
+  const fit = await page.evaluate(() => {
+    const m = document.querySelector('.teacher-modal');
+    const r = m.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, ih: innerHeight, scroll: m.scrollHeight, client: m.clientHeight };
+  });
+  check(fit.top >= 0 && fit.bottom <= fit.ih && fit.scroll <= fit.client + 2, 'teacher modal fits the desktop viewport without scrolling');
+  const tSmall = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('.teacher-modal .seg-btn, .teacher-modal .a11y-switch, .teacher-modal .teacher-actions .btn')).filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width < 44 || r.height < 44;
+    }).length
+  );
+  check(tSmall === 0, 'teacher controls all meet 44px touch targets');
+  await page.click('[data-teacher-seg="traceRepeatCount"][data-value="3"]');
+  check((await page.getAttribute('[data-teacher-toggle="traceRepeat"]', 'aria-checked')) === 'true', 'choosing a repeat count turns repeat tracing on');
+  await page.click('[data-teacher-toggle="allowDemo"]');
+  await page.click('[data-teacher-seg="hintMaxLevel"][data-value="2"]');
+  await page.click('[data-teacher-toggle="lockCourses"]');
+  await page.click('.teacher-modal .m-actions [data-close]');
+  await page.waitForTimeout(400);
+  const savedT = await page.evaluate(() => JSON.parse(localStorage.getItem('garak.save.v1')).settings);
+  check(savedT.traceRepeat === true && savedT.traceRepeatCount === 3 && savedT.allowDemo === false && savedT.hintMaxLevel === 2 && savedT.lockCourses === true, 'teacher options persist in garak.save.v1.settings');
+  check((await page.textContent('#home-teacher-badge')).includes('반복 3회'), 'home teacher badge summarises repeat practice');
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__GA_READY__ === true);
+  await page.waitForTimeout(300);
+  await page.click('.menu-card[data-go="trace"]');
+  await page.waitForTimeout(450);
+  const ST0 = await traceState(page);
+  check(ST0.repeatTarget === 3 && ST0.repeatDone === 0 && ST0.ch === 'ㅏ', 'repeat settings apply to the tracing episode');
+  check((await page.textContent('#trace-repeat-chip')).includes('1 / 3'), 'stage shows repeat progress (1 / 3)');
+  check((await page.getAttribute('#btn-trace-repeat', 'aria-checked')) === 'true', 'trace repeat switch reflects saved teacher setting');
+  check(await page.isDisabled('#btn-trace-demo'), 'teacher option disables the model-stroke button');
+  check((await page.locator('.t-tab[data-course="cons-first"]').isDisabled()) === true, 'course order lock disables later courses until the first is complete');
+
+  await mouseTraceGlyph(page, 18);
+  await page.waitForTimeout(600);
+  check(await page.isVisible('#trace-done'), 'first repetition shows the completion card');
+  check((await page.locator('#trace-done [data-done="repeat"]').count()) === 1, 'completion card offers repeat again while repetitions remain');
+  check((await page.textContent('#trace-done .td-meta')).includes('반복 1 / 3'), 'completion card shows repetition progress');
+  await page.click('#trace-done [data-done="repeat"]');
+  await page.waitForTimeout(300);
+  let SR = await traceState(page);
+  check(SR.finished === false && SR.repeatDone === 1 && SR.repeatTarget === 3, 'repeat action starts the next repetition of the same glyph');
+  check((await page.textContent('#trace-repeat-chip')).includes('2 / 3'), 'repeat chip advances to 2 / 3');
+  await mouseTraceGlyph(page, 18);
+  await page.waitForTimeout(500);
+  check((await page.locator('#trace-done [data-done="repeat"]').count()) === 1, 'second repetition still offers repeat again');
+  await page.click('#trace-done [data-done="repeat"]');
+  await page.waitForTimeout(250);
+  await mouseTraceGlyph(page, 18);
+  await page.waitForTimeout(500);
+  const done3 = await page.textContent('#trace-done');
+  check(done3.includes('반복 3 / 3') && done3.includes('반복 완료'), 'third repetition marks the repeat set complete');
+  check((await page.locator('#trace-done [data-done="repeat"]').count()) === 0 && (await page.locator('#trace-done [data-done="next"]').count()) === 1, 'repeat button disappears once the repeat target is reached');
+  check((await page.evaluate(() => JSON.parse(localStorage.getItem('garak.save.v1')).trace.plays)) === 3, 'all three repetitions are recorded in trace.plays');
+
+  // hint ceiling applies to the puzzle HUD as well
+  await page.goto(base + '?lang=ko&start=story:1:0&go=1&seed=7', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__GA_READY__ === true);
+  await page.waitForTimeout(350);
+  await page.click('#btn-hint');
+  await page.waitForTimeout(150);
+  await page.click('#btn-hint');
+  await page.waitForTimeout(200);
+  let PS = await state(page);
+  check(PS.hintLevel === 2, 'puzzle hints advance up to the teacher ceiling');
+  check((await page.textContent('#hint-badge')).includes('2 / 2'), 'hint badge shows the capped maximum');
+  check(await page.isDisabled('#btn-hint'), 'hint button disables at the teacher ceiling instead of revealing the answer seat');
+  check((await page.locator('.socket.hinted').count()) === 0, 'capped hints never mark the answer seat');
+
+  // teacher reset + settings reset round-trip
+  await page.click('#btn-a11y-play');
+  await page.waitForSelector('.a11y-modal');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  check((await page.evaluate(() => document.getElementById('app').dataset.teacherLock)) === 'on', 'app exposes teacher lock state for styling/tests');
+  check(errors.length === 0, 'no console errors in scenario 12' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await ctx.close();
 }
 

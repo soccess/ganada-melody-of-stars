@@ -1,0 +1,62 @@
+================================================================================
+가나다: 별의 가락 — 작업 기록 (WORK_LOG.txt)
+- 작업이 완료될 때마다 이 하나의 txt 파일 끝에 누적 기록합니다.
+================================================================================
+
+[2026-12-18] 작업 1/5 완료 — 트리플 A 그래픽 전면 업그레이드
+- 요청: "현재 프로젝트에서 게임그래픽으로 전면적인 업그레이드 트리플a급으로 해주시고"
+- 하늘(engine/garak-sky.js): 대각선 은하수 먼지띠(300입자), 천정 깊이 광,
+  손으로 구성한 별자리 4종 연결선과 별 노드, 달/천체 원반(대기 후광·점선 궤도·
+  동반성·크레이터·초승달 음영), 능선 등불 26개, 한옥 누각 실루엣(창불·처마·기와
+  하이라이트) 추가. 기존 오로라·혼천의 고리·혜성·산등성이와 테마 교차 페이드 유지.
+- UI(game/style.css): 유리 카드·모달·버튼 3중 하이라이트와 깊은 그림자, 금빛 버튼
+  광택 스윕, 홈 히어로 회전 천체 궤도 문양, 8카드 유연 홈 메뉴(3+5 배치), 자리·손
+  타일 광택 베벨, 따라쓰기 무대 이중 테두리 관측 창 프레임, 교사 모달 2열 레이아웃.
+- 따라쓰기 캔버스(game/trace.js): 밤유리+성운 2겹+별가루 띠+장식 별 92개, 이중 원반·
+  60눈금 황도 베젤·12나침반 별표·아스트롤라베 호 4겹·장미 문양, 완성 획 4패스
+  블룸(그라디언트 심지·별 글린트), 진행 방향 셰브론, 시작 별 회전 궤도·위성,
+  손끝 잉크 2패스 블룸, 혜성 주위 별가루 궤도.
+- 스크린숏: scripts/shots.mjs, scripts/shots-trace.mjs 재생성 완료(콘솔 오류 없음).
+
+[2026-12-18] 작업 2/5 완료 — 글자 반복 따라쓰기 옵션
+- 요청: "글자를 반복해서 따라쓸 수 있도록 하는 옵션을 넣어주시고"
+- 순수 규칙(game/trace-rules.js): repeatTarget(1=보통, 0=계속, 3/5/10…)·
+  repeatDone 상태, 완성 상태에서 남은 반복이 있을 때만 합법인 repeat 행동,
+  retry는 목표 유지·계수 초기화, TRACE_ENV.task/observe/toText/verify에 반복 정보 반영.
+- 화면(game/trace.js, game/index.html): 무대 반복 칩(반복 2 / 3, 계속은 ∞),
+  오른쪽 '반복 따라쓰기' 스위치와 3회·5회·10회·계속 버튼, 완성 카드의
+  '같은 글자 또 쓰기 (2/3)'·'반복 완료' 칩, Space/Enter 반복, 코스 축하를 반복
+  세트가 끝난 뒤로 지연, 반복 횟수 변경 시 현재 글자 안전 재시작.
+- 딥링크 ?repeat=3|5|10|0 지원, 설정 저장(traceRepeat, traceRepeatCount).
+
+[2026-12-18] 작업 3/5 완료 — 교사 옵션 추가
+- 요청: "교사옵션(필요한 설정을 더 포함)"
+- 홈 8번째 카드 '교사 옵션'(배지: 반복 3회/반복 계속/교사 설정)과 일시정지 메뉴 진입,
+  데스크톱 2열·모바일 1열 모달(game/main.js, game/style.css).
+- 포함 설정: 반복 따라쓰기/횟수, 안내 별길 기본 표시, 따라쓰기 획 두께(보통·굵게·
+  아주 굵게 ×1.00/1.18/1.36), 시범 보기 허용, 별의 속삭임 허용, 퍼즐 힌트 최대
+  단계(1~4, 상한에서 정답 자리 미공개·버튼 비활성·배지 N/N), 코스 순서 잠금(잠긴
+  탭 disabled·딥링크 보정), 학습 진행 요약, 따라쓰기 진행 초기화(두 번 확인),
+  교사 설정 기본값 복원. 모두 localStorage garak.save.v1.settings에 저장·즉시 반영.
+- 접근성: 44px 이상 조작부, role=switch/radiogroup, aria-checked, 고대비·글자 크기·
+  차분한 화면 대응.
+
+[2026-12-18] 작업 4/5 완료 — Game-Anything 규율 정렬 및 문서·번역
+- ga.json v1.3.0: 관찰 공간에 traceRepeatTarget/Done/Iteration/Remaining, 행동 공간에
+  repeat 추가, capability 3종(순서·필순·반복 연습), tagline/knowledgeGoal 갱신.
+- requirements.json: 2026-12-18 소유자 요청 원문과 R16~R20 추가(그래픽·반복·교사 옵션·
+  작업 기록·Game-Anything 충실).
+- i18n: game/i18n/ko.json·en.json에 menu.teacher, home.teacher*, pause.teacher,
+  howto.li8, hint.capReached, trace.repeat*, teacher.* 등 추가 → bundle.js 523키×2언어.
+- docs/teacher-options.md 신설, README.md·docs/tracing.md·docs/special-education.md 갱신,
+  package.json v1.3.0.
+
+[2026-12-18] 작업 5/5 완료 — 검증 및 작업 기록 누적
+- bun scripts/build-i18n.mjs --check: 통과 (523키 × 2언어).
+- bun test tests/: 65 pass / 0 fail (5319 expect, 반복 규칙 단위 테스트 6개 포함).
+- bun tests/e2e.mjs: 287 checks passed / 0 failed (시나리오 12 교사 옵션·반복 따라쓰기·
+  힌트 상한·코스 잠금·설정 유지 포함).
+- bun scripts/benchmark-trace.mjs: informed 100% 3★ vs legal-random 저정확도 기준선 정상 실행.
+- bun scripts/shots.mjs · shots-trace.mjs: 콘솔 오류 없이 스크린숏 재생성 완료.
+- 단일 작업 기록 파일: WORK_LOG.txt (본 파일).
+================================================================================

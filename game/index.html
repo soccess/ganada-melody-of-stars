@@ -68,6 +68,15 @@
         </span>
         <span class="menu-badge" id="home-trace-badge"></span>
       </button>
+      <button class="menu-card teacher-card" type="button" data-go="teacher">
+        <span class="menu-icon" data-icon="teacher"></span>
+        <span class="menu-text">
+          <span class="menu-title" data-i18n="menu.teacher.title"></span>
+          <span class="menu-desc" data-i18n="menu.teacher.desc"></span>
+          <span class="menu-cta"><span data-i18n="menu.teacher.cta"></span><i class="arrow" data-icon="arrow"></i></span>
+        </span>
+        <span class="menu-badge" id="home-teacher-badge"></span>
+      </button>
       <button class="menu-card" type="button" data-go="endless">
         <span class="menu-icon" data-icon="infinity"></span>
         <span class="menu-text">
@@ -208,6 +217,7 @@
           <canvas id="trace-canvas" role="img" tabindex="0" data-ga-world-surface></canvas>
           <div class="trace-glyph-id"><b id="trace-glyph" aria-hidden="true">ㅏ</b><span id="trace-glyph-name"></span></div>
           <div class="trace-progress-chip" id="trace-progress-chip"></div>
+          <div class="trace-repeat-chip" id="trace-repeat-chip" hidden></div>
           <div class="trace-streak" id="trace-streak" hidden></div>
           <div class="trace-coach" id="trace-coach" role="status" aria-live="polite"></div>
           <div class="trace-done" id="trace-done" hidden></div>
@@ -234,6 +244,11 @@
         <div class="trace-card trace-guide-card">
           <div class="trace-guide-row"><label for="btn-trace-guide" data-i18n="trace.guideTitle"></label><button id="btn-trace-guide" class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="trace.guideTitle"><i></i></button></div>
           <p class="trace-guide-desc" data-i18n="trace.guideDesc"></p>
+        </div>
+        <div class="trace-card trace-repeat-card">
+          <div class="trace-guide-row"><label for="btn-trace-repeat" data-i18n="trace.repeatTitle"></label><button id="btn-trace-repeat" class="switch" type="button" role="switch" aria-checked="false" data-i18n-aria="trace.repeatTitle"><i></i></button></div>
+          <p class="trace-guide-desc" data-i18n="trace.repeatDesc"></p>
+          <div class="trace-repeat-count" id="trace-repeat-count" role="radiogroup" data-i18n-aria="trace.repeatCountLabel"></div>
         </div>
       </aside>
     </div>

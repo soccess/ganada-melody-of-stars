@@ -111,6 +111,23 @@
   // ---------------------------------------------------------------------------
   // State
   // ---------------------------------------------------------------------------
+  // Repeat-practice target: 1 = normal single writing, 0 = endless repeats,
+  // 3/5/10 (or any positive integer) = write the same glyph this many times.
+  function repeatTargetOf(spec) {
+    if (!spec || spec.repeatTarget == null) return 1;
+    const n = Number(spec.repeatTarget);
+    if (!Number.isFinite(n)) return 1;
+    if (n === 0) return 0;
+    return clamp(Math.round(n), 1, 99);
+  }
+  function repeatRemainingOf(S) {
+    if (!S) return false;
+    const target = S.repeatTarget == null ? 1 : S.repeatTarget;
+    if (target === 1) return false;
+    if (target === 0) return true;
+    return (Number(S.repeatDone) || 0) < target;
+  }
+
   function resetState(S, spec) {
     const sc = spec && spec.scenario === 'mixed' ? 'mixed' : 'course';
     const ch = spec && J.glyph(spec.ch) ? spec.ch : 'ㅏ';
@@ -143,6 +160,8 @@
     S.stars = 0;
     S.points = 0;
     S.result = null;
+    S.repeatTarget = repeatTargetOf(spec);
+    S.repeatDone = 0;
     S.events = [];
   }
 
@@ -194,7 +213,7 @@
       }
       if (!(Number.isFinite(a.x) && Number.isFinite(a.y))) return null;
       a.id = 'trace-' + a.event;
-    } else if (['demo', 'retry', 'tip', 'wait'].indexOf(a.type) < 0) {
+    } else if (['demo', 'retry', 'tip', 'repeat', 'wait'].indexOf(a.type) < 0) {
       return null;
     } else {
       a.id = a.type;
@@ -213,6 +232,7 @@
       list.push({ id: 'retry', type: 'retry' });
       list.push({ id: 'tip', type: 'tip' });
     } else {
+      if (repeatRemainingOf(S)) list.push({ id: 'repeat', type: 'repeat' });
       list.push({ id: 'retry', type: 'retry' });
     }
     list.push({ id: 'wait', type: 'wait', idle: true });
@@ -290,6 +310,7 @@
     S.tracing = false;
     S.awaitingUp = false;
     S.prog = 1;
+    S.repeatDone = (Number(S.repeatDone) || 0) + 1;
     const meanDev = S.completed.reduce((sum, c) => sum + (c.meanDev || 0), 0) / n;
     S.result = {
       ch: S.ch,
@@ -304,6 +325,9 @@
       meanDev: Math.round(meanDev * 100) / 100,
       tips: S.tipsUsed,
       viaDemo: S.assists > 0,
+      repeatTarget: S.repeatTarget,
+      repeatDone: S.repeatDone,
+      iteration: S.repeatDone,
     };
     S.events.push({ kind: 'done', result: S.result });
   }
@@ -322,8 +346,18 @@
     if (a.type === 'wait') return;
 
     if (a.type === 'retry') {
-      resetState(S, { scenario: S.scenario, difficulty: S.difficulty, ch: S.ch });
+      resetState(S, { scenario: S.scenario, difficulty: S.difficulty, ch: S.ch, repeatTarget: S.repeatTarget });
       S.events.push({ kind: 'retry', ch: S.ch });
+      return;
+    }
+
+    if (a.type === 'repeat') {
+      if (!S.finished || !repeatRemainingOf(S)) return;
+      const done = Number(S.repeatDone) || 0;
+      const target = S.repeatTarget;
+      resetState(S, { scenario: S.scenario, difficulty: S.difficulty, ch: S.ch, repeatTarget: target });
+      S.repeatDone = done;
+      S.events.push({ kind: 'repeat', ch: S.ch, iteration: done + 1, target });
       return;
     }
 
@@ -475,7 +509,8 @@
         }
       }
       const course = J.courseOf(ch);
-      const spec = { scenario, difficulty, course: course.id, ch };
+      const repeatTarget = repeatTargetOf(d);
+      const spec = { scenario, difficulty, course: course.id, ch, repeatTarget };
       return {
         descriptor: {
           seed: d.seed == null ? 1 : d.seed,
@@ -484,15 +519,18 @@
           scenario,
           course: course.id,
           ch,
+          repeatTarget,
         },
         spec,
       };
     },
     setup(S, taskObj) {
       const t = taskObj && taskObj.spec ? taskObj.spec : taskObj || {};
-      resetState(S, { scenario: t.scenario, difficulty: t.difficulty, ch: t.ch });
+      resetState(S, { scenario: t.scenario, difficulty: t.difficulty, ch: t.ch, repeatTarget: t.repeatTarget });
     },
     observe(S) {
+      const repeatTarget = S.repeatTarget == null ? 1 : S.repeatTarget;
+      const repeatDone = Number(S.repeatDone) || 0;
       return {
         course: S.course,
         ch: S.ch,
@@ -507,14 +545,27 @@
         phase: S.phase,
         stars: S.stars,
         accuracy: S.accuracy,
+        repeatTarget,
+        repeatDone,
+        iteration: S.finished ? repeatDone : repeatDone + 1,
+        repeatRemaining: repeatRemainingOf(S),
       };
     },
     toText(obs) {
-      return [
+      const lines = [
         'Hangul jamo star-path tracing (' + obs.course + '), letter ' + obs.ch + '.',
         'Stroke ' + Math.min(obs.stroke + 1, obs.strokes) + ' of ' + obs.strokes + '; progress ' + Math.round(obs.progress * 100) + '%.',
-        obs.phase === 'won' ? 'Finished: ' + obs.stars + ' star(s), accuracy ' + Math.round(obs.accuracy * 100) + '%.' : 'Put the finger on the glowing start star and drag along the dashed star path in writing order.',
-      ].join('\n');
+      ];
+      if (obs.repeatTarget !== 1) {
+        const total = obs.repeatTarget === 0 ? 'endless' : String(obs.repeatTarget);
+        lines.push('Repeat practice: writing ' + obs.iteration + ' of ' + total + '.');
+      }
+      lines.push(
+        obs.phase === 'won'
+          ? 'Finished: ' + obs.stars + ' star(s), accuracy ' + Math.round(obs.accuracy * 100) + '%.'
+          : 'Put the finger on the glowing start star and drag along the dashed star path in writing order.'
+      );
+      return lines.join('\n');
     },
     seats() {
       return ['player'];
@@ -540,6 +591,8 @@
           nudges: S.nudges,
           tips: S.tipsUsed,
           strokes: S.strokes,
+          repeatTarget: S.repeatTarget == null ? 1 : S.repeatTarget,
+          repeatDone: Number(S.repeatDone) || 0,
         },
       };
     },
@@ -731,6 +784,8 @@
       mixedPool,
       resetState,
       finishGlyph,
+      repeatTargetOf,
+      repeatRemaining: repeatRemainingOf,
     },
   };
 
