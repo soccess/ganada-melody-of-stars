@@ -3,67 +3,71 @@
 (function (root) {
   'use strict';
 
+  // `spoken` is the form Chrome TTS reads aloud naturally (consonant names, vowel
+  // sounds, syllables as written) so screen readers and speechSynthesis never have
+  // to guess how to pronounce a lone compatibility jamo.
   const CONSONANTS = [
-    { ch: 'ㄱ', id: 'giyeok', name: '기역', roman: 'g', kind: 'plain' },
-    { ch: 'ㄲ', id: 'ssanggiyeok', name: '쌍기역', roman: 'kk', kind: 'double', from: ['ㄱ', 'ㄱ'] },
-    { ch: 'ㄴ', id: 'nieun', name: '니은', roman: 'n', kind: 'plain' },
-    { ch: 'ㄷ', id: 'digeut', name: '디귿', roman: 'd', kind: 'plain' },
-    { ch: 'ㄸ', id: 'ssangdigeut', name: '쌍디귿', roman: 'tt', kind: 'double', from: ['ㄷ', 'ㄷ'] },
-    { ch: 'ㄹ', id: 'rieul', name: '리을', roman: 'r', kind: 'plain' },
-    { ch: 'ㅁ', id: 'mieum', name: '미음', roman: 'm', kind: 'plain' },
-    { ch: 'ㅂ', id: 'bieup', name: '비읍', roman: 'b', kind: 'plain' },
-    { ch: 'ㅃ', id: 'ssangbieup', name: '쌍비읍', roman: 'pp', kind: 'double', from: ['ㅂ', 'ㅂ'] },
-    { ch: 'ㅅ', id: 'siot', name: '시옷', roman: 's', kind: 'plain' },
-    { ch: 'ㅆ', id: 'ssangsiot', name: '쌍시옷', roman: 'ss', kind: 'double', from: ['ㅅ', 'ㅅ'] },
-    { ch: 'ㅇ', id: 'ieung', name: '이응', roman: 'ng', kind: 'plain' },
-    { ch: 'ㅈ', id: 'jieut', name: '지읒', roman: 'j', kind: 'plain' },
-    { ch: 'ㅉ', id: 'ssangjieut', name: '쌍지읒', roman: 'jj', kind: 'double', from: ['ㅈ', 'ㅈ'] },
-    { ch: 'ㅊ', id: 'chieut', name: '치읓', roman: 'ch', kind: 'plain' },
-    { ch: 'ㅋ', id: 'kieuk', name: '키읔', roman: 'k', kind: 'plain' },
-    { ch: 'ㅌ', id: 'tieut', name: '티읕', roman: 't', kind: 'plain' },
-    { ch: 'ㅍ', id: 'pieup', name: '피읖', roman: 'p', kind: 'plain' },
-    { ch: 'ㅎ', id: 'hieut', name: '히읗', roman: 'h', kind: 'plain' },
+    { ch: 'ㄱ', id: 'giyeok', name: '기역', spoken: '기역', roman: 'g', kind: 'plain' },
+    { ch: 'ㄲ', id: 'ssanggiyeok', name: '쌍기역', spoken: '쌍기역', roman: 'kk', kind: 'double', from: ['ㄱ', 'ㄱ'] },
+    { ch: 'ㄴ', id: 'nieun', name: '니은', spoken: '니은', roman: 'n', kind: 'plain' },
+    { ch: 'ㄷ', id: 'digeut', name: '디귿', spoken: '디귿', roman: 'd', kind: 'plain' },
+    { ch: 'ㄸ', id: 'ssangdigeut', name: '쌍디귿', spoken: '쌍디귿', roman: 'tt', kind: 'double', from: ['ㄷ', 'ㄷ'] },
+    { ch: 'ㄹ', id: 'rieul', name: '리을', spoken: '리을', roman: 'r', kind: 'plain' },
+    { ch: 'ㅁ', id: 'mieum', name: '미음', spoken: '미음', roman: 'm', kind: 'plain' },
+    { ch: 'ㅂ', id: 'bieup', name: '비읍', spoken: '비읍', roman: 'b', kind: 'plain' },
+    { ch: 'ㅃ', id: 'ssangbieup', name: '쌍비읍', spoken: '쌍비읍', roman: 'pp', kind: 'double', from: ['ㅂ', 'ㅂ'] },
+    { ch: 'ㅅ', id: 'siot', name: '시옷', spoken: '시옷', roman: 's', kind: 'plain' },
+    { ch: 'ㅆ', id: 'ssangsiot', name: '쌍시옷', spoken: '쌍시옷', roman: 'ss', kind: 'double', from: ['ㅅ', 'ㅅ'] },
+    { ch: 'ㅇ', id: 'ieung', name: '이응', spoken: '이응', roman: 'ng', kind: 'plain' },
+    { ch: 'ㅈ', id: 'jieut', name: '지읒', spoken: '지읒', roman: 'j', kind: 'plain' },
+    { ch: 'ㅉ', id: 'ssangjieut', name: '쌍지읒', spoken: '쌍지읒', roman: 'jj', kind: 'double', from: ['ㅈ', 'ㅈ'] },
+    { ch: 'ㅊ', id: 'chieut', name: '치읓', spoken: '치읓', roman: 'ch', kind: 'plain' },
+    { ch: 'ㅋ', id: 'kieuk', name: '키읔', spoken: '키읔', roman: 'k', kind: 'plain' },
+    { ch: 'ㅌ', id: 'tieut', name: '티읕', spoken: '티읕', roman: 't', kind: 'plain' },
+    { ch: 'ㅍ', id: 'pieup', name: '피읖', spoken: '피읖', roman: 'p', kind: 'plain' },
+    { ch: 'ㅎ', id: 'hieut', name: '히읗', spoken: '히읗', roman: 'h', kind: 'plain' },
   ];
 
   const VOWELS = [
-    { ch: 'ㅏ', id: 'a', roman: 'a', kind: 'plain' },
-    { ch: 'ㅐ', id: 'ae', roman: 'ae', kind: 'compound', from: ['ㅏ', 'ㅣ'] },
-    { ch: 'ㅑ', id: 'ya', roman: 'ya', kind: 'plain' },
-    { ch: 'ㅒ', id: 'yae', roman: 'yae', kind: 'compound', from: ['ㅑ', 'ㅣ'] },
-    { ch: 'ㅓ', id: 'eo', roman: 'eo', kind: 'plain' },
-    { ch: 'ㅔ', id: 'e', roman: 'e', kind: 'compound', from: ['ㅓ', 'ㅣ'] },
-    { ch: 'ㅕ', id: 'yeo', roman: 'yeo', kind: 'plain' },
-    { ch: 'ㅖ', id: 'ye', roman: 'ye', kind: 'compound', from: ['ㅕ', 'ㅣ'] },
-    { ch: 'ㅗ', id: 'o', roman: 'o', kind: 'plain' },
-    { ch: 'ㅘ', id: 'wa', roman: 'wa', kind: 'compound', from: ['ㅗ', 'ㅏ'] },
-    { ch: 'ㅙ', id: 'wae', roman: 'wae', kind: 'compound', from: ['ㅗ', 'ㅐ'] },
-    { ch: 'ㅚ', id: 'oe', roman: 'oe', kind: 'compound', from: ['ㅗ', 'ㅣ'] },
-    { ch: 'ㅛ', id: 'yo', roman: 'yo', kind: 'plain' },
-    { ch: 'ㅜ', id: 'u', roman: 'u', kind: 'plain' },
-    { ch: 'ㅝ', id: 'wo', roman: 'wo', kind: 'compound', from: ['ㅜ', 'ㅓ'] },
-    { ch: 'ㅞ', id: 'we', roman: 'we', kind: 'compound', from: ['ㅜ', 'ㅔ'] },
-    { ch: 'ㅟ', id: 'wi', roman: 'wi', kind: 'compound', from: ['ㅜ', 'ㅣ'] },
-    { ch: 'ㅠ', id: 'yu', roman: 'yu', kind: 'plain' },
-    { ch: 'ㅡ', id: 'eu', roman: 'eu', kind: 'plain' },
-    { ch: 'ㅢ', id: 'ui', roman: 'ui', kind: 'compound', from: ['ㅡ', 'ㅣ'] },
-    { ch: 'ㅣ', id: 'i', roman: 'i', kind: 'plain' },
+    { ch: 'ㅏ', id: 'a', spoken: '아', roman: 'a', kind: 'plain' },
+    { ch: 'ㅐ', id: 'ae', spoken: '애', roman: 'ae', kind: 'compound', from: ['ㅏ', 'ㅣ'] },
+    { ch: 'ㅑ', id: 'ya', spoken: '야', roman: 'ya', kind: 'plain' },
+    { ch: 'ㅒ', id: 'yae', spoken: '얘', roman: 'yae', kind: 'compound', from: ['ㅑ', 'ㅣ'] },
+    { ch: 'ㅓ', id: 'eo', spoken: '어', roman: 'eo', kind: 'plain' },
+    { ch: 'ㅔ', id: 'e', spoken: '에', roman: 'e', kind: 'compound', from: ['ㅓ', 'ㅣ'] },
+    { ch: 'ㅕ', id: 'yeo', spoken: '여', roman: 'yeo', kind: 'plain' },
+    { ch: 'ㅖ', id: 'ye', spoken: '예', roman: 'ye', kind: 'compound', from: ['ㅕ', 'ㅣ'] },
+    { ch: 'ㅗ', id: 'o', spoken: '오', roman: 'o', kind: 'plain' },
+    { ch: 'ㅘ', id: 'wa', spoken: '와', roman: 'wa', kind: 'compound', from: ['ㅗ', 'ㅏ'] },
+    { ch: 'ㅙ', id: 'wae', spoken: '왜', roman: 'wae', kind: 'compound', from: ['ㅗ', 'ㅐ'] },
+    { ch: 'ㅚ', id: 'oe', spoken: '외', roman: 'oe', kind: 'compound', from: ['ㅗ', 'ㅣ'] },
+    { ch: 'ㅛ', id: 'yo', spoken: '요', roman: 'yo', kind: 'plain' },
+    { ch: 'ㅜ', id: 'u', spoken: '우', roman: 'u', kind: 'plain' },
+    { ch: 'ㅝ', id: 'wo', spoken: '워', roman: 'wo', kind: 'compound', from: ['ㅜ', 'ㅓ'] },
+    { ch: 'ㅞ', id: 'we', spoken: '웨', roman: 'we', kind: 'compound', from: ['ㅜ', 'ㅔ'] },
+    { ch: 'ㅟ', id: 'wi', spoken: '위', roman: 'wi', kind: 'compound', from: ['ㅜ', 'ㅣ'] },
+    { ch: 'ㅠ', id: 'yu', spoken: '유', roman: 'yu', kind: 'plain' },
+    { ch: 'ㅡ', id: 'eu', spoken: '으', roman: 'eu', kind: 'plain' },
+    { ch: 'ㅢ', id: 'ui', spoken: '의', roman: 'ui', kind: 'compound', from: ['ㅡ', 'ㅣ'] },
+    { ch: 'ㅣ', id: 'i', spoken: '이', roman: 'i', kind: 'plain' },
   ];
 
+  // Korean names for the 14 syllables (TTS reads the syllable itself correctly).
   const SYLLABLES = [
-    { ch: '가', id: 'ga', roman: 'ga', kind: 'syllable' },
-    { ch: '나', id: 'na', roman: 'na', kind: 'syllable' },
-    { ch: '다', id: 'da', roman: 'da', kind: 'syllable' },
-    { ch: '라', id: 'ra', roman: 'ra', kind: 'syllable' },
-    { ch: '마', id: 'ma', roman: 'ma', kind: 'syllable' },
-    { ch: '바', id: 'ba', roman: 'ba', kind: 'syllable' },
-    { ch: '사', id: 'sa', roman: 'sa', kind: 'syllable' },
-    { ch: '아', id: 'a', roman: 'a', kind: 'syllable' },
-    { ch: '자', id: 'ja', roman: 'ja', kind: 'syllable' },
-    { ch: '차', id: 'cha', roman: 'cha', kind: 'syllable' },
-    { ch: '카', id: 'ka', roman: 'ka', kind: 'syllable' },
-    { ch: '타', id: 'ta', roman: 'ta', kind: 'syllable' },
-    { ch: '파', id: 'pa', roman: 'pa', kind: 'syllable' },
-    { ch: '하', id: 'ha', roman: 'ha', kind: 'syllable' },
+    { ch: '가', id: 'ga', spoken: '가', roman: 'ga', kind: 'syllable' },
+    { ch: '나', id: 'na', spoken: '나', roman: 'na', kind: 'syllable' },
+    { ch: '다', id: 'da', spoken: '다', roman: 'da', kind: 'syllable' },
+    { ch: '라', id: 'ra', spoken: '라', roman: 'ra', kind: 'syllable' },
+    { ch: '마', id: 'ma', spoken: '마', roman: 'ma', kind: 'syllable' },
+    { ch: '바', id: 'ba', spoken: '바', roman: 'ba', kind: 'syllable' },
+    { ch: '사', id: 'sa', spoken: '사', roman: 'sa', kind: 'syllable' },
+    { ch: '아', id: 'a', spoken: '아', roman: 'a', kind: 'syllable' },
+    { ch: '자', id: 'ja', spoken: '자', roman: 'ja', kind: 'syllable' },
+    { ch: '차', id: 'cha', spoken: '차', roman: 'cha', kind: 'syllable' },
+    { ch: '카', id: 'ka', spoken: '카', roman: 'ka', kind: 'syllable' },
+    { ch: '타', id: 'ta', spoken: '타', roman: 'ta', kind: 'syllable' },
+    { ch: '파', id: 'pa', spoken: '파', roman: 'pa', kind: 'syllable' },
+    { ch: '하', id: 'ha', spoken: '하', roman: 'ha', kind: 'syllable' },
   ];
 
   const plainCons = CONSONANTS.filter((c) => c.kind === 'plain');
@@ -134,13 +138,13 @@
   // Lookup tables
   const INDEX = {};
   CONSONANTS.forEach((c, i) => {
-    INDEX[c.ch] = { ch: c.ch, group: 'consonant', index: i + 1, kind: c.kind, roman: c.roman, name: c.name, from: c.from || null };
+    INDEX[c.ch] = { ch: c.ch, group: 'consonant', index: i + 1, kind: c.kind, roman: c.roman, name: c.name, spoken: c.spoken, from: c.from || null };
   });
   VOWELS.forEach((v, i) => {
-    INDEX[v.ch] = { ch: v.ch, group: 'vowel', index: i + 1, kind: v.kind, roman: v.roman, name: null, from: v.from || null };
+    INDEX[v.ch] = { ch: v.ch, group: 'vowel', index: i + 1, kind: v.kind, roman: v.roman, name: null, spoken: v.spoken, from: v.from || null };
   });
   SYLLABLES.forEach((s, i) => {
-    INDEX[s.ch] = { ch: s.ch, group: 'syllable', index: i + 1, kind: s.kind, roman: s.roman, name: null, from: null };
+    INDEX[s.ch] = { ch: s.ch, group: 'syllable', index: i + 1, kind: s.kind, roman: s.roman, name: null, spoken: s.spoken, from: null };
   });
 
   function lookup(ch) {

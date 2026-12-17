@@ -5,7 +5,11 @@
   const H = root.HANGUL;
   if (!H) throw new Error('HANGUL data must load before rules.js');
 
-  const HINT_LIMIT = 3;
+  // Graded prompting ladder for special-education support (least-to-most):
+  // 1 = letter kind & rule, 2 = origin & immediate neighbours in the order,
+  // 3 = visual zone between the nearest placed neighbours, 4 = reveal the seat.
+  const HINT_LIMIT = 4;
+  const HINT_TIERS = 4;
   const HINT_COST = 150;
   const BASE_POINTS = 100;
   const COMBO_STEP = 0.25;
@@ -292,6 +296,7 @@
     S.mistakes = 0;
     S.hints = 0;
     S.hintIndex = null;
+    S.hintLevel = 0;
     S.hintsLeft = S.mode === 'practice' || S.mode === 'endless' ? -1 : HINT_LIMIT;
     S.phase = 'place';
     if (o.first) {
@@ -349,6 +354,59 @@
     return S.hintsLeft !== 0;
   }
 
+  // Ladder state: each press of ? (action "hint") advances one tier.
+  function hintLevelOf(S) {
+    return S && S.hintLevel ? clamp(S.hintLevel, 0, HINT_TIERS) : 0;
+  }
+  function hintsRemaining(S) {
+    if (!S || !S.active) return false;
+    return hintsAllowed(S) && hintLevelOf(S) < HINT_TIERS;
+  }
+  function seatOf(S, index) {
+    const set = H.SETS[S.setId];
+    if (set && set.groups) {
+      for (const g of set.groups) if (index >= g.start && index < g.end) return index - g.start + 1;
+    }
+    return index + 1;
+  }
+  // Structured descriptor for tier `level` (1..HINT_TIERS) of the active letter.
+  // The view turns this into localized text and visuals; rules stay text-free.
+  function hintFor(S, level) {
+    if (!S || !S.active || statusOf(S) !== 'playing') return null;
+    const idx = correctIndexOf(S);
+    if (idx < 0) return null;
+    const lvl = clamp(Number(level) || hintLevelOf(S) + 1, 1, HINT_TIERS);
+    const info = H.lookup(S.active) || {};
+    const nb = neighborsOf(S, idx);
+    let start = idx;
+    while (start - 1 >= 0 && S.sockets[start - 1].state === 'empty') start--;
+    let end = idx;
+    while (end + 1 < S.sockets.length && S.sockets[end + 1].state === 'empty') end++;
+    const zone = [];
+    for (let i = start; i <= end; i++) zone.push(i);
+    return {
+      level: lvl,
+      maxLevel: HINT_TIERS,
+      ch: S.active,
+      index: idx,
+      ordinal: idx + 1,
+      total: S.sockets.length,
+      seat: seatOf(S, idx),
+      group: info.group || 'consonant',
+      kind: info.kind || 'plain',
+      name: info.name || null,
+      roman: info.roman || null,
+      from: info.from ? info.from.slice() : null,
+      prev: idx > 0 ? S.order[idx - 1] : null,
+      next: idx + 1 < S.order.length ? S.order[idx + 1] : null,
+      left: nb.left ? nb.left.ch : null,
+      right: nb.right ? nb.right.ch : null,
+      zone,
+      zoneSize: zone.length,
+      reveal: lvl >= HINT_TIERS,
+    };
+  }
+
   function starRating(mistakes, hints) {
     if (mistakes === 0 && hints === 0) return 3;
     if (mistakes <= 1 && hints <= 1) return 2;
@@ -391,7 +449,10 @@
           list.push({ id: 'place:' + i, type: 'place', at: 'sock:' + i, index: i, char: S.active, label: 'place ' + S.active });
         }
       }
-      if (hintsAllowed(S)) list.push({ id: 'hint', type: 'hint', label: 'hint' });
+      if (hintsRemaining(S)) {
+        const nextLevel = hintLevelOf(S) + 1;
+        list.push({ id: 'hint', type: 'hint', level: nextLevel, maxLevel: HINT_TIERS, label: 'hint' });
+      }
     }
     list.push({ id: 'wait', type: 'wait', idle: true, label: 'wait' });
     return list;
@@ -437,15 +498,26 @@
     if (action.id === 'wait') return;
 
     if (action.id === 'hint') {
-      if (!S.active || !hintsAllowed(S)) return;
+      if (!S.active || !hintsRemaining(S)) return;
       const idx = correctIndexOf(S);
       const ch = S.active;
+      const level = hintLevelOf(S) + 1;
       S.score = Math.max(0, S.score - HINT_COST);
       S.hints++;
       S.totalHints++;
       if (S.hintsLeft > 0) S.hintsLeft--;
-      S.hintIndex = idx;
-      S.events.push({ kind: 'hint', index: idx, ch, penalty: HINT_COST, hintsLeft: S.hintsLeft });
+      S.hintLevel = level;
+      if (level >= HINT_TIERS) S.hintIndex = idx;
+      S.events.push({
+        kind: 'hint',
+        level,
+        maxLevel: HINT_TIERS,
+        index: idx,
+        ch,
+        penalty: HINT_COST,
+        hintsLeft: S.hintsLeft,
+        reveal: level >= HINT_TIERS,
+      });
       S.phase = 'hint';
       return;
     }
@@ -471,6 +543,7 @@
       S.totalPlaced++;
       S.sockets[idx].state = 'filled';
       S.hintIndex = null;
+      S.hintLevel = 0;
       S.queue.shift();
       S.active = S.queue.length ? S.queue[0] : null;
       const clears = S.queue.length === 0;
@@ -602,6 +675,8 @@
         hearts: S.hearts,
         hintsLeft: S.hintsLeft,
         hintsUsed: S.hints,
+        hintLevel: hintLevelOf(S),
+        hintsMaxLevel: HINT_TIERS,
         mistakes: S.mistakes,
         placed: S.placed,
         total: S.total,
@@ -699,6 +774,7 @@
     // constants + helpers for the view / tests
     constants: {
       HINT_LIMIT,
+      HINT_TIERS,
       HINT_COST,
       BASE_POINTS,
       COMBO_STEP,
@@ -712,6 +788,10 @@
       neighborsOf,
       correctIndexOf,
       hintsAllowed,
+      hintsRemaining,
+      hintLevelOf,
+      hintFor,
+      seatOf,
       ruleIdFor,
       anchorIndices,
     },

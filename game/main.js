@@ -67,7 +67,21 @@
   const store = new Garak.Store(SAVE_KEY);
   const DEFAULT_SAVE = {
     version: 1,
-    settings: { locale: null, music: true, sfx: true, muted: false, guide: false },
+    settings: {
+      locale: null,
+      music: true,
+      sfx: true,
+      muted: false,
+      guide: false,
+      // special-education support (persisted on this device)
+      tts: true,
+      autoRead: true,
+      ttsRate: 0.9,
+      ttsVoice: null,
+      textSize: 'normal',
+      contrast: 'normal',
+      calm: false,
+    },
     story: {},
     bestEndless: 0,
     bestEndlessVerses: 0,
@@ -107,6 +121,7 @@
   }
   const i18n = new Garak.I18n({ locales, fallback: 'en', default: 'ko', locale: initialLocale() });
   const t = (key, vars) => i18n.t(key, vars);
+  const currentLang = () => (i18n.locale === 'ko' ? 'ko-KR' : 'en-US');
   Garak._locale = i18n.locale;
   document.documentElement.lang = i18n.locale;
   document.title = t('meta.title');
@@ -122,6 +137,47 @@
   const flashEl = $('#flash');
   const toastEl = $('#toast');
   const coachEl = $('#coach');
+
+  // ---------------------------------------------------------------------------
+  // Chrome TTS narrator + special-education display settings
+  // ---------------------------------------------------------------------------
+  const tts = new Garak.TTS({
+    enabled: save.settings.tts !== false,
+    rate: Number(save.settings.ttsRate) || 0.9,
+    lang: currentLang(),
+    voiceURI: save.settings.ttsVoice || null,
+  });
+  root.__garakTTS = tts;
+  root.__GARAK_TTS__ = tts;
+
+  function effectiveCalm() {
+    return FAST || !!(motionQuery && motionQuery.matches) || save.settings.calm === true;
+  }
+  function rateOf(v) {
+    const n = Number(v);
+    return n === 0.7 || n === 1.1 ? n : 0.9;
+  }
+  function applyA11ySettings() {
+    const s = save.settings;
+    const size = s.textSize === 'large' || s.textSize === 'xlarge' ? s.textSize : 'normal';
+    document.documentElement.dataset.textSize = size;
+    const contrast = s.contrast === 'high' ? 'high' : 'normal';
+    app.dataset.contrast = contrast;
+    document.documentElement.dataset.contrast = contrast;
+    CALM = effectiveCalm();
+    const calmClass = effectiveCalm();
+    document.documentElement.classList.toggle('calm', calmClass);
+    app.dataset.calm = s.calm === true ? 'true' : 'false';
+    tts.setEnabled(s.tts !== false);
+    tts.setRate(rateOf(s.ttsRate));
+    tts.setLang(currentLang());
+    tts.setVoice(s.ttsVoice || null);
+    document.documentElement.dataset.tts = s.tts !== false ? 'on' : 'off';
+  }
+  applyA11ySettings();
+  if (motionQuery && typeof motionQuery.addEventListener === 'function') {
+    motionQuery.addEventListener('change', () => applyA11ySettings());
+  }
 
   // ---------------------------------------------------------------------------
   // Audio / sky / fx / engine
@@ -178,6 +234,7 @@
     keyboardMode: false,
     pendingRect: null,
     dropEl: null,
+    hint: null,
   };
   let currentTheme = 'dawn';
   let audioUnlocked = false;
@@ -254,11 +311,24 @@
     coachEl.classList.remove('miss', 'info');
     coachEl.classList.add('show');
     if (kind) coachEl.classList.add(kind);
+    // A transient coach line takes the slot; the active hint card returns after it fades.
+    const panel = $('#hint-panel');
+    if (panel) panel.classList.remove('show');
     if (coachTimer) clearTimeout(coachTimer);
-    coachTimer = setTimeout(() => coachEl.classList.remove('show'), ms || 2600);
+    coachTimer = setTimeout(() => {
+      coachTimer = null;
+      coachEl.classList.remove('show');
+      if (view.hint && view.screen === 'play') {
+        const p = $('#hint-panel');
+        if (p) p.classList.add('show');
+      }
+    }, ms || 2600);
   }
   function hideCoach() {
-    if (coachTimer) clearTimeout(coachTimer);
+    if (coachTimer) {
+      clearTimeout(coachTimer);
+      coachTimer = null;
+    }
     coachEl.classList.remove('show');
   }
   function flashScreen() {
@@ -266,6 +336,139 @@
     flashEl.classList.remove('go');
     void flashEl.offsetWidth;
     flashEl.classList.add('go');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chrome TTS + graded hints (least-to-most prompting)
+  // ---------------------------------------------------------------------------
+  function speakText(text, opts) {
+    if (!tts) return false;
+    return tts.speak(text, Object.assign({ lang: currentLang() }, opts || {}));
+  }
+  function replayLast() {
+    if (!tts || save.settings.tts === false) {
+      toast(t('tts.off'));
+      return;
+    }
+    if (!tts.supported) {
+      toast(t('tts.off'));
+      return;
+    }
+    if (!tts.last) {
+      toast(t('tts.nothing'));
+      return;
+    }
+    speakText(tts.last.text, { interrupt: true, lang: tts.last.lang || currentLang() });
+  }
+  // Text-to-speech friendly forms: Korean reads letter names / vowel sounds;
+  // English reads the romanisation so an en-US voice can pronounce it.
+  function speechOf(ch) {
+    const info = H.lookup(ch);
+    if (!info) return ch || '';
+    if (i18n.locale === 'ko') return info.spoken || info.name || ch;
+    return info.roman || info.spoken || ch;
+  }
+  function displayNameOf(ch) {
+    const info = H.lookup(ch);
+    if (!info) return ch || '';
+    if (info.group === 'syllable') return ch;
+    if (info.group === 'consonant') return ch + '(' + (info.name || info.spoken || info.roman) + ')';
+    return ch + '(' + (info.spoken || info.roman) + ')';
+  }
+  function buildHint(S, level) {
+    if (!S || !RULES.helpers.hintFor) return null;
+    const d = RULES.helpers.hintFor(S, level);
+    if (!d) return null;
+    const lvl = d.level;
+    const tier = t('hint.tier.' + lvl);
+    const edgeL = t('hint.firstStar');
+    const edgeR = t('hint.lastStar');
+    const joinFrom = (arr, fn) => (arr || []).map(fn).join(t('hint.and'));
+    const display = {
+      chName: displayNameOf(d.ch),
+      total: String(d.total),
+      ordinal: String(d.ordinal),
+      seat: String(d.seat),
+      zoneSize: String(d.zoneSize),
+      prev: d.prev ? d.prev : edgeL,
+      next: d.next ? d.next : edgeR,
+      left: d.left ? d.left : edgeL,
+      right: d.right ? d.right : edgeR,
+      base: d.from && d.from[0] ? d.from[0] : '',
+      root: d.from && d.from[0] ? d.from[0] : '',
+      from: joinFrom(d.from, (c) => c),
+    };
+    const speech = {
+      chName: speechOf(d.ch),
+      total: String(d.total),
+      ordinal: String(d.ordinal),
+      seat: String(d.seat),
+      zoneSize: String(d.zoneSize),
+      prev: d.prev ? speechOf(d.prev) : edgeL,
+      next: d.next ? speechOf(d.next) : edgeR,
+      left: d.left ? speechOf(d.left) : edgeL,
+      right: d.right ? speechOf(d.right) : edgeR,
+      base: d.from && d.from[0] ? speechOf(d.from[0]) : '',
+      root: d.from && d.from[0] ? speechOf(d.from[0]) : '',
+      from: joinFrom(d.from, speechOf),
+    };
+    let key;
+    if (lvl === 1) {
+      if (d.group === 'syllable') key = 'hint.l1.syllable';
+      else if (d.group === 'consonant') key = d.kind === 'double' ? 'hint.l1.consDouble' : 'hint.l1.consPlain';
+      else key = d.kind === 'compound' ? 'hint.l1.vowelCompound' : 'hint.l1.vowelPlain';
+    } else if (lvl === 2) {
+      if (d.group === 'syllable') key = 'hint.l2.syllable';
+      else if (d.group === 'consonant') key = d.kind === 'double' ? 'hint.l2.double' : 'hint.l2.plain';
+      else key = d.kind === 'compound' ? 'hint.l2.compound' : 'hint.l2.plain';
+    } else if (lvl === 3) {
+      key = 'hint.l3.text';
+    } else {
+      key = 'hint.l4.text';
+    }
+    const text = t(key, display);
+    const ttsText = t('hint.ttsLabel', { level: lvl, tier }) + ' ' + t(key, speech);
+    return Object.assign({}, d, { tier, key, text, ttsText });
+  }
+  function updateHintDots(level) {
+    $$('#hint-dots i').forEach((dot, i) => dot.classList.toggle('on', i < level));
+  }
+  function presentHint(h, opts) {
+    const o = opts || {};
+    view.hint = h;
+    const panel = $('#hint-panel');
+    if (!panel) return;
+    hideCoach();
+    const badge = $('#hint-badge');
+    const tierEl = $('#hint-tier');
+    const msg = $('#hint-msg');
+    if (badge) badge.textContent = t('hint.badge', { level: h.level, max: h.maxLevel });
+    if (tierEl) tierEl.textContent = h.tier;
+    if (msg) msg.textContent = h.text;
+    panel.dataset.level = String(h.level);
+    updateHintDots(h.level);
+    panel.classList.add('show');
+    activeTileEl.classList.toggle('hinting', h.level >= 2);
+    if (o.speak) speakText(h.ttsText, { interrupt: true });
+  }
+  function clearHint() {
+    view.hint = null;
+    const panel = $('#hint-panel');
+    if (panel) {
+      panel.classList.remove('show');
+      delete panel.dataset.level;
+    }
+    activeTileEl.classList.remove('hinting');
+  }
+  function readActive(S) {
+    if (!tts || tts.enabled === false || !tts.supported || save.settings.autoRead === false) return;
+    if (view.screen !== 'play' || !S || !S.active || view.paused || view.modal || view.hint) return;
+    speakText(t('tts.active', { spoken: speechOf(S.active) }), { interrupt: true });
+  }
+  function announceModal(text) {
+    if (!tts || tts.enabled === false || !tts.supported || save.settings.autoRead === false) return;
+    if (!text) return;
+    speakText(text, { interrupt: true });
   }
 
   // ---------------------------------------------------------------------------
@@ -459,6 +662,9 @@
     } else if (go === 'chart') {
       audio.click();
       showChartModal();
+    } else if (go === 'a11y') {
+      audio.click();
+      showA11yModal(false);
     }
   }
 
@@ -466,6 +672,10 @@
   // Screen switching
   // ---------------------------------------------------------------------------
   function showScreen(name) {
+    if (view.screen === 'play' && name !== 'play') {
+      tts.cancel();
+      clearHint();
+    }
     if (name !== 'play') {
       if (view.resultTimer) {
         clearTimeout(view.resultTimer);
@@ -805,11 +1015,24 @@
     }
     const hintBtn = $('#btn-hint');
     const hintsLeft = S.hintsLeft;
-    const canHint = !!(S.active && hintsLeft !== 0 && bridge.status() === 'playing');
+    const maxLevel = RULES.constants.HINT_TIERS;
+    const level = S.hintLevel || 0;
+    const nextLevel = Math.min(level + 1, maxLevel);
+    const canHint = !!(S.active && hintsLeft !== 0 && level < maxLevel && bridge.status() === 'playing');
     if (hintBtn) {
       hintBtn.disabled = !canHint;
-      if (canHint) hintBtn.setAttribute('data-ga-action', 'hint');
-      else hintBtn.removeAttribute('data-ga-action');
+      hintBtn.dataset.hintLevel = String(level);
+      if (canHint) {
+        hintBtn.setAttribute('data-ga-action', 'hint');
+        const label = t('aria.hintNext', { level: nextLevel, max: maxLevel, tier: t('hint.tier.' + nextLevel) });
+        hintBtn.setAttribute('aria-label', label);
+        hintBtn.setAttribute('title', label);
+      } else {
+        hintBtn.removeAttribute('data-ga-action');
+        const label = level >= maxLevel ? t('aria.hintDone') : t('aria.hintOff');
+        hintBtn.setAttribute('aria-label', label);
+        hintBtn.setAttribute('title', label);
+      }
     }
     const hintsEl = $('#hud-hints');
     if (hintsEl) hintsEl.textContent = hintsLeft < 0 ? '∞' : String(hintsLeft);
@@ -820,6 +1043,10 @@
   function updateSocketStates(S) {
     const playing = bridge.status() === 'playing';
     const canUse = playing && !view.introOpen;
+    const hint = S.hintLevel > 0 ? RULES.helpers.hintFor(S, S.hintLevel) : null;
+    const rel = hint && hint.from ? new Set(hint.from) : null;
+    const zone = hint && hint.level === 3 ? new Set(hint.zone) : null;
+    activeTileEl.classList.toggle('hinting', !!hint && hint.level >= 2);
     for (let i = 0; i < S.sockets.length; i++) {
       const el = view.socketEls[i];
       if (!el) continue;
@@ -835,6 +1062,8 @@
       else aria = t('aria.socketFilled', { n: num, ch: sock.ch });
       if (el.getAttribute('aria-label') !== aria) el.setAttribute('aria-label', aria);
       el.classList.toggle('hinted', sock.state === 'empty' && S.hintIndex === i);
+      el.classList.toggle('hint-zone', sock.state === 'empty' && !!zone && zone.has(i));
+      el.classList.toggle('hint-rel', !!rel && rel.has(sock.ch));
       el.classList.toggle('cursor', view.keyboardMode && view.cursor === i && sock.state === 'empty');
       if (canUse && sock.state === 'empty') el.setAttribute('data-ga-action', 'place:' + i);
       else el.removeAttribute('data-ga-action');
@@ -1168,17 +1397,25 @@
 
   function onHintFeedback(e, S) {
     audio.hint();
-    const r = socketRect(e.index);
-    if (r) {
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      if (!CALM) {
-        particles.ring(cx, cy, { color: '#ffe6a8', size: Math.max(84, r.width * 1.9), life: 0.9, width: 2.5 });
-        particles.burst(cx, cy, { colors: ['#ffe6a8', '#ffffff'], count: 12, speed: [60, 180], life: [0.5, 1], size: [1.5, 3], grav: -40, drag: 0.97 });
+    const h = buildHint(S, e.level);
+    if (!h) return;
+    if (e.reveal) {
+      // Strongest tier: mark the exact seat, as the old single whisper did.
+      const r = socketRect(e.index);
+      if (r) {
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        if (!CALM) {
+          particles.ring(cx, cy, { color: '#ffe6a8', size: Math.max(84, r.width * 1.9), life: 0.9, width: 2.5 });
+          particles.burst(cx, cy, { colors: ['#ffe6a8', '#ffffff'], count: 12, speed: [60, 180], life: [0.5, 1], size: [1.5, 3], grav: -40, drag: 0.97 });
+        }
+        floatAt(fxLayer, cx, cy - r.height * 0.4, '−' + e.penalty, 'hint');
       }
-      floatAt(fxLayer, cx, cy - r.height * 0.4, '−150', 'hint');
+    } else {
+      // Gentle tiers must not give away the seat: show the cost near the board centre.
+      floatAt(fxLayer, root.innerWidth / 2, root.innerHeight * 0.36, '−' + e.penalty, 'hint');
     }
-    coach(t('coach.hint', { n: seatOrdinal(S.setId, e.index) }), 'info', 2600);
+    presentHint(h, { speak: true });
   }
 
   function onMissFeedback(e, S) {
@@ -1214,6 +1451,16 @@
       'miss',
       3200
     );
+    if (tts.enabled !== false && tts.supported && save.settings.autoRead !== false) {
+      speakText(
+        t('tts.miss', {
+          spoken: speechOf(e.ch),
+          left: e.left ? speechOf(e.left.ch) : t('echo.start'),
+          right: e.right ? speechOf(e.right.ch) : t('echo.end'),
+        }),
+        { interrupt: true }
+      );
+    }
   }
 
   function onVerseFeedback(e, S, rest) {
@@ -1257,6 +1504,9 @@
       else if (e.kind === 'miss') onMissFeedback(e, S);
       else if (e.kind === 'verse') onVerseFeedback(e, S, events.slice(i + 1));
     }
+    const placedEvt = events.some((e) => e.kind === 'place');
+    const advanceEvt = events.some((e) => e.kind === 'advance');
+    if (placedEvt) clearHint();
     const newTheme = themeForSet(S.setId);
     if (newTheme !== currentTheme) applyTheme(newTheme);
     audio.setIntensity(levelForState(S));
@@ -1264,6 +1514,12 @@
 
     const winEvt = events.find((e) => e.kind === 'win');
     const loseEvt = events.find((e) => e.kind === 'lose');
+    if (!winEvt && !loseEvt && (placedEvt || advanceEvt) && S.active && bridge.status() === 'playing') {
+      // Read the next fallen star after a short beat so the placement sound lands first.
+      setTimeout(() => {
+        if (view.screen === 'play' && bridge.status() === 'playing') readActive(bridge.state());
+      }, CALM ? 80 : 420);
+    }
     if (winEvt) {
       const result = winEvt.result;
       const meta = recordResult(result);
@@ -1434,6 +1690,7 @@
         showScreen('story');
       },
     });
+    announceModal(t('tts.result', { title: isFinale ? t('result.finaleTitle') : t('result.winTitle'), score: formatNumber(result.score) }));
     modal.querySelectorAll('[data-ra]').forEach((btn) => {
       btn.addEventListener('click', (ev) => {
         ripple(btn, ev);
@@ -1477,6 +1734,7 @@
         showScreen('home');
       },
     });
+    announceModal(t('tts.result', { title: t('result.endlessTitle'), score: formatNumber(result.score) }));
     modal.querySelectorAll('[data-ra]').forEach((btn) => {
       btn.addEventListener('click', (ev) => {
         ripple(btn, ev);
@@ -1539,6 +1797,7 @@
         showScreen('home');
       },
     });
+    announceModal(t('tts.result', { title: t('result.dailyTitle'), score: formatNumber(result.score) }));
     modal.querySelectorAll('[data-ra]').forEach((btn) => {
       btn.addEventListener('click', (ev) => {
         ripple(btn, ev);
@@ -1569,6 +1828,8 @@
       clearTimeout(view.resultTimer);
       view.resultTimer = null;
     }
+    tts.cancel();
+    clearHint();
     closeModal(true, true);
     view.modalState = null;
     view.paused = false;
@@ -1612,6 +1873,7 @@
         if (!o.silentStart) audio.start();
       }
       renderGame(S);
+      readActive(S);
     }
   }
 
@@ -1632,7 +1894,7 @@
       desc = t('acts.' + act.id + '.flavor');
       if (act.waves.length > 1) facts.push(t('wave.' + (S.wave + 1)));
       facts.push(t('intro.info', { anchors: anchorsTotal, place }));
-      facts.push(t('intro.hintsInfo', { n: 3 }));
+      facts.push(t('intro.hintsInfo', { n: RULES.constants.HINT_LIMIT }));
       tip = t('intro.storyTip');
     } else if (S.mode === 'endless') {
       kicker = t('mode.endless');
@@ -1647,7 +1909,7 @@
       title = t('intro.dailyTitle');
       desc = fmtDate(S.date) + ' · ' + t('daily.note');
       facts.push(t('intro.versesInfo', { n: S.verseTotal || 3 }));
-      facts.push(t('intro.hintsInfo', { n: 3 }));
+      facts.push(t('intro.hintsInfo', { n: RULES.constants.HINT_LIMIT }));
       tip = t('intro.dailyTip');
     } else {
       kicker = t('mode.practice');
@@ -1674,6 +1936,7 @@
       dismissible: false,
       onEscape: () => backFromIntro(),
     });
+    announceModal(t('tts.intro', { title, desc }) + ' ' + tip);
     modal.querySelectorAll('[data-ia]').forEach((btn) => {
       btn.addEventListener('click', (ev) => {
         ripple(btn, ev);
@@ -1694,10 +1957,12 @@
     audio.sfx('start');
     sky.shoot(2);
     renderGame(bridge.state());
+    readActive(bridge.state());
   }
 
   function backFromIntro() {
     const desc = view.currentDescriptor || { mode: 'story' };
+    tts.cancel();
     closeModal(true, true);
     view.modalState = null;
     view.introOpen = false;
@@ -1719,9 +1984,11 @@
       app.dataset.paused = 'true';
       engine.pause();
       audio.pauseMusic();
+      tts.pause();
     }
     const music = save.settings.music !== false;
     const sfx = save.settings.sfx !== false;
+    const ttsOn = save.settings.tts !== false;
     const cur = i18n.locale === 'ko' ? '한국어' : 'English';
     const other = i18n.locale === 'ko' ? 'English' : '한국어';
     const html = `<div class="m-kicker">${esc(modeKicker(S))}</div>
@@ -1730,6 +1997,8 @@
       <div class="toggle-list">
         <div class="toggle-row"><span>${esc(t('pause.music'))}</span><button class="switch" type="button" data-toggle="music" aria-checked="${music}" aria-label="${esc(t('pause.music'))}"><i></i></button></div>
         <div class="toggle-row"><span>${esc(t('pause.sfx'))}</span><button class="switch" type="button" data-toggle="sfx" aria-checked="${sfx}" aria-label="${esc(t('pause.sfx'))}"><i></i></button></div>
+        <div class="toggle-row"><span>${esc(t('pause.tts'))}</span><button class="switch" type="button" data-toggle="tts" aria-checked="${ttsOn}" aria-label="${esc(t('pause.tts'))}"><i></i></button></div>
+        <div class="toggle-row"><span>${esc(t('pause.a11y'))}</span><button class="pill-toggle" type="button" data-toggle="a11y">${esc(t('pause.a11y'))}</button></div>
         <div class="toggle-row"><span>${esc(t('pause.language'))}</span><button class="pill-toggle" type="button" data-toggle="locale">${cur} ⇄ ${other}</button></div>
         <div class="toggle-row"><span>${esc(t('pause.howto'))}</span><button class="pill-toggle" type="button" data-toggle="howto">${esc(t('pause.howto'))}</button></div>
       </div>
@@ -1754,6 +2023,15 @@
           btn.setAttribute('aria-checked', String(save.settings.sfx));
           if (save.settings.sfx) audio.click();
           persist();
+        } else if (kind === 'tts') {
+          save.settings.tts = !save.settings.tts;
+          btn.setAttribute('aria-checked', String(save.settings.tts));
+          applyA11ySettings();
+          persist();
+          if (save.settings.tts) speakText(t('tts.preview'), { interrupt: true });
+        } else if (kind === 'a11y') {
+          audio.click();
+          showA11yModal(true);
         } else if (kind === 'locale') {
           setLocale(i18n.locale === 'ko' ? 'en' : 'ko');
         } else if (kind === 'howto') {
@@ -1800,11 +2078,12 @@
       app.dataset.paused = 'false';
       engine.resume();
       audio.resumeMusic();
+      tts.resume();
     }
   }
 
   function showHowtoModal(fromPause) {
-    const items = [1, 2, 3, 4, 5, 6].map((i) => `<li>${esc(t('howto.li' + i))}</li>`).join('');
+    const items = [1, 2, 3, 4, 5, 6, 7].map((i) => `<li>${esc(t('howto.li' + i))}</li>`).join('');
     const html = `<button class="m-close" type="button" data-close="1" aria-label="${esc(t('actions.close'))}">${ICONS.close}</button>
       <div class="m-kicker">${esc(t('brand.engine'))}</div>
       <h2 class="m-title">${esc(t('howto.title'))}</h2>
@@ -1877,6 +2156,184 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Special-education support settings (Chrome TTS, text size, contrast, calm)
+  // ---------------------------------------------------------------------------
+  function a11yVoiceOptions() {
+    const list = tts.voicesFor(currentLang());
+    let html = `<option value="">${esc(t('a11y.voiceAuto'))}</option>`;
+    list.forEach((v) => {
+      const uri = v.voiceURI || v.name;
+      const suffix = v.localService === false ? ' · Chrome' : '';
+      html += `<option value="${esc(uri)}"${save.settings.ttsVoice === uri ? ' selected' : ''}>${esc(String(v.name || uri) + ' · ' + String(v.lang || '') + suffix)}</option>`;
+    });
+    return { html, count: list.length };
+  }
+  function refreshA11yVoiceSelect(modal) {
+    if (!modal || !modal.isConnected) return;
+    const sel = modal.querySelector('#a11y-voice');
+    const note = modal.querySelector('#a11y-support');
+    if (!sel) return;
+    const vo = a11yVoiceOptions();
+    const prev = save.settings.ttsVoice || '';
+    sel.innerHTML = vo.html;
+    sel.disabled = vo.count === 0;
+    const hasPrev = vo.count > 0 && Array.prototype.some.call(sel.options, (o) => o.value === prev);
+    sel.value = hasPrev ? prev : '';
+    if (note && tts.supported) note.textContent = vo.count ? t('a11y.voicesReady', { n: vo.count }) : t('tts.noVoice');
+  }
+  function showA11yModal(fromPause) {
+    const s = save.settings;
+    const rate = rateOf(s.ttsRate);
+    const size = s.textSize === 'large' || s.textSize === 'xlarge' ? s.textSize : 'normal';
+    const vo = a11yVoiceOptions();
+    const seg = (kind, value, label, items) =>
+      `<div class="seg" role="radiogroup" aria-label="${esc(label)}">` +
+      items
+        .map(
+          (it) =>
+            `<button class="seg-btn${it.value === value ? ' selected' : ''}" type="button" role="radio" aria-checked="${it.value === value}" data-seg="${kind}" data-value="${esc(it.value)}">${esc(it.label)}</button>`
+        )
+        .join('') +
+      `</div>`;
+    const html = `<button class="m-close" type="button" data-close="1" aria-label="${esc(t('actions.close'))}">${ICONS.close}</button>
+      <div class="m-kicker">${esc(t('a11y.kicker'))}</div>
+      <h2 class="m-title">${esc(t('a11y.title'))}</h2>
+      <p class="m-desc">${esc(t('a11y.desc'))}</p>
+      <div class="a11y-panel">
+        <div class="a11y-block">
+          <div class="a11y-row">
+            <div class="a11y-text"><strong>${esc(t('a11y.tts'))}</strong><small>${esc(t('a11y.ttsDesc'))}</small></div>
+            <button class="switch a11y-switch" type="button" role="switch" data-a11y-toggle="tts" aria-checked="${s.tts !== false}" aria-label="${esc(t('a11y.tts'))}"><i></i></button>
+          </div>
+          <p class="a11y-note${tts.supported ? '' : ' warn'}" id="a11y-support">${esc(tts.supported ? (vo.count ? t('a11y.voicesReady', { n: vo.count }) : t('tts.noVoice')) : t('a11y.unsupported'))}</p>
+          <div class="a11y-sub">
+            <div class="a11y-row compact">
+              <div class="a11y-text"><strong>${esc(t('a11y.autoRead'))}</strong><small>${esc(t('a11y.autoReadDesc'))}</small></div>
+              <button class="switch a11y-switch" type="button" role="switch" data-a11y-toggle="autoRead" aria-checked="${s.autoRead !== false}" aria-label="${esc(t('a11y.autoRead'))}"><i></i></button>
+            </div>
+            <div class="a11y-field">
+              <span class="a11y-label">${esc(t('a11y.rate'))}</span>
+              ${seg('rate', String(rate), t('a11y.rate'), [
+                { value: '0.7', label: t('a11y.rateSlow') },
+                { value: '0.9', label: t('a11y.rateNormal') },
+                { value: '1.1', label: t('a11y.rateFast') },
+              ])}
+            </div>
+            <div class="a11y-field">
+              <label class="a11y-label" for="a11y-voice">${esc(t('a11y.voice'))}</label>
+              <div class="a11y-voice-row">
+                <select id="a11y-voice" class="a11y-select" aria-label="${esc(t('a11y.voice'))}"${vo.count ? '' : ' disabled'}>${vo.html}</select>
+                <button class="btn small" type="button" data-a11y="preview"><span class="btn-ic">${ICONS.replay}</span>${esc(t('a11y.preview'))}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="a11y-block">
+          <div class="a11y-field">
+            <span class="a11y-label">${esc(t('a11y.textSize'))}</span>
+            ${seg('size', size, t('a11y.textSize'), [
+              { value: 'normal', label: t('a11y.sizeNormal') },
+              { value: 'large', label: t('a11y.sizeLarge') },
+              { value: 'xlarge', label: t('a11y.sizeXL') },
+            ])}
+          </div>
+          <div class="a11y-row">
+            <div class="a11y-text"><strong>${esc(t('a11y.contrast'))}</strong><small>${esc(t('a11y.contrastDesc'))}</small></div>
+            <button class="switch a11y-switch" type="button" role="switch" data-a11y-toggle="contrast" aria-checked="${s.contrast === 'high'}" aria-label="${esc(t('a11y.contrast'))}"><i></i></button>
+          </div>
+          <div class="a11y-row">
+            <div class="a11y-text"><strong>${esc(t('a11y.calm'))}</strong><small>${esc(t('a11y.calmDesc'))}</small></div>
+            <button class="switch a11y-switch" type="button" role="switch" data-a11y-toggle="calm" aria-checked="${s.calm === true}" aria-label="${esc(t('a11y.calm'))}"><i></i></button>
+          </div>
+        </div>
+        <div class="a11y-hintbox">
+          <strong>${esc(t('a11y.hintsTitle'))}</strong>
+          <p>${esc(t('a11y.hintsDesc'))}</p>
+          <ul class="a11y-steps">
+            <li>${esc(t('a11y.step1'))}</li>
+            <li>${esc(t('a11y.step2'))}</li>
+            <li>${esc(t('a11y.step3'))}</li>
+            <li>${esc(t('a11y.step4'))}</li>
+          </ul>
+        </div>
+      </div>
+      <div class="m-actions"><button class="btn primary" type="button" data-close="1" data-autofocus>${esc(t('actions.close'))}</button></div>`;
+    view.modalState = { type: 'a11y', payload: { fromPause: !!fromPause } };
+    const modal = openModal(html, {
+      className: 'mid left a11y-modal',
+      dismissible: true,
+      onEscape: () => closeModal(false),
+      onClose: () => {
+        tts.cancel();
+        if (fromPause && view.paused && view.screen === 'play') showPauseModal();
+      },
+    });
+    bindClose(modal);
+    modal.querySelectorAll('[data-a11y-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.a11yToggle;
+        const on = btn.getAttribute('aria-checked') !== 'true';
+        btn.setAttribute('aria-checked', String(on));
+        if (key === 'tts') save.settings.tts = on;
+        else if (key === 'autoRead') save.settings.autoRead = on;
+        else if (key === 'contrast') save.settings.contrast = on ? 'high' : 'normal';
+        else if (key === 'calm') save.settings.calm = on;
+        applyA11ySettings();
+        persist();
+        if (key === 'tts' && on) speakText(t('tts.preview'), { interrupt: true });
+      });
+    });
+    modal.querySelectorAll('[data-seg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.seg;
+        const value = btn.dataset.value;
+        modal.querySelectorAll('[data-seg="' + kind + '"]').forEach((b) => {
+          const sel = b === btn;
+          b.classList.toggle('selected', sel);
+          b.setAttribute('aria-checked', String(sel));
+        });
+        if (kind === 'rate') save.settings.ttsRate = Number(value);
+        else if (kind === 'size') save.settings.textSize = value;
+        applyA11ySettings();
+        persist();
+      });
+    });
+    const voiceSel = modal.querySelector('#a11y-voice');
+    if (voiceSel) {
+      voiceSel.addEventListener('change', () => {
+        save.settings.ttsVoice = voiceSel.value || null;
+        applyA11ySettings();
+        persist();
+        if (save.settings.tts !== false) speakText(t('tts.preview'), { interrupt: true });
+      });
+    }
+    const previewBtn = modal.querySelector('[data-a11y="preview"]');
+    if (previewBtn) {
+      previewBtn.addEventListener('click', () => {
+        if (!tts.supported) {
+          toast(t('a11y.unsupported'));
+          return;
+        }
+        if (save.settings.tts === false) {
+          save.settings.tts = true;
+          applyA11ySettings();
+          persist();
+          const sw = modal.querySelector('[data-a11y-toggle="tts"]');
+          if (sw) sw.setAttribute('aria-checked', 'true');
+        }
+        const spoken = speakText(t('tts.preview'), { interrupt: true });
+        if (!spoken) toast(t('tts.noVoice'));
+      });
+    }
+    // Chrome loads its voice list asynchronously; refresh the picker while open.
+    [150, 500, 1200].forEach((ms) => {
+      setTimeout(() => {
+        if (view.modal && view.modalState && view.modalState.type === 'a11y') refreshA11yVoiceSelect(modal);
+      }, ms);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Locale switching
   // ---------------------------------------------------------------------------
   function setLocale(loc) {
@@ -1888,13 +2345,21 @@
     i18n.apply(document);
     document.documentElement.lang = loc;
     document.title = t('meta.title');
+    tts.setLang(currentLang());
+    applyA11ySettings();
     renderHome();
     if (view.screen === 'story') renderStory();
     if (view.screen === 'practice') renderPractice();
     if (view.screen === 'play') {
       view.layoutKey = '';
       const S = bridge.state();
-      if (S) renderGame(S);
+      if (S) {
+        renderGame(S);
+        if (view.hint && S.hintLevel > 0) {
+          const h = buildHint(S, S.hintLevel);
+          if (h) presentHint(h, { speak: false });
+        }
+      }
     }
     const ms = view.modalState;
     if (view.modal) {
@@ -1908,6 +2373,7 @@
     else if (ms.type === 'chart') showChartModal();
     else if (ms.type === 'howto') showHowtoModal(ms.payload.fromPause);
     else if (ms.type === 'pause') showPauseModal();
+    else if (ms.type === 'a11y') showA11yModal(ms.payload.fromPause);
     else if (ms.type === 'intro') showIntroModal();
     else if (ms.type === 'storyResult') showStoryResultModal(ms.payload.result, ms.payload.meta);
     else if (ms.type === 'endlessResult') showEndlessResultModal(ms.payload.result, ms.payload.meta);
@@ -1946,6 +2412,9 @@
     } else if (key === 'h' || key === 'H') {
       ev.preventDefault();
       requestHint();
+    } else if (key === 'r' || key === 'R') {
+      ev.preventDefault();
+      replayLast();
     } else if (key === 'p' || key === 'P') {
       ev.preventDefault();
       if (canPause()) showPauseModal();
@@ -2031,6 +2500,15 @@
     on($('#btn-hint'), 'click', (ev) => {
       ripple(ev.currentTarget, ev);
       requestHint();
+    });
+    on($('#btn-replay'), 'click', (ev) => {
+      ripple(ev.currentTarget, ev);
+      replayLast();
+    });
+    on($('#btn-a11y-play'), 'click', (ev) => {
+      ripple(ev.currentTarget, ev);
+      if (view.paused) showA11yModal(true);
+      else showA11yModal(false);
     });
   }
 

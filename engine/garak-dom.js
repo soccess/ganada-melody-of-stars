@@ -143,7 +143,10 @@
     soundOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
     lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M7 10.5V8a5 5 0 0110 0v2.5"/><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>',
-    hint: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l1.6 5.3 5.5 1.6-5.5 1.6L12 16l-1.6-5.3L4.9 9.1l5.5-1.6z"/><path d="M18.6 15l.8 2.5 2.6.8-2.6.8-.8 2.5-.8-2.5-2.6-.8 2.6-.8z"/></svg>',
+    hint: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9.2 9.3a2.9 2.9 0 115.2 1.7c-.8.7-1.9 1.2-1.9 2.6"/><circle cx="12.4" cy="17" r="1.15"/></svg>',
+    replay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M15.5 9a4.3 4.3 0 010 6M18 6.6a7.8 7.8 0 010 10.8"/></svg>',
+    a11y: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.6" r="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 8.8c2.5.8 5 1.2 7.5 1.2s5-.4 7.5-1.2M12 10v4.4M12 14.4l-3 6.2M12 14.4l3 6.2"/></svg>',
+    ear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M7 9.2a5 5 0 019.8-1.3c.4 2.7-.8 4-2.3 5.3-1.5 1.3-2.3 2.5-2.3 4.2a3.2 3.2 0 01-6.4 0M9.8 9.4a2.3 2.3 0 014.4.6c.1 1.1-.5 1.7-1.2 2.3"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.5l5 5 10-11"/></svg>',
   };
 

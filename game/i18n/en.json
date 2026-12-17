@@ -12,7 +12,7 @@
     "en": "GANADA · MELODY OF THE STARS",
     "desc": "Return the forty scattered Hangul letters to their constellations and restore the melody of sound. Consonants and vowels, doubled letters and blended glides — each becomes a star in the sky.",
     "menuLabel": "Choose a constellation",
-    "foot": "Drag · Click · ← → Enter · H hint · Esc pause"
+    "foot": "Drag · Click · ← → Enter · H hint · R replay voice · Esc pause"
   },
   "menu": {
     "story": {
@@ -41,6 +41,11 @@
       "title": "Order Codex",
       "desc": "The full order of consonants and vowels at a glance.",
       "cta": "Open the codex"
+    },
+    "a11y": {
+      "title": "Read-aloud · Access",
+      "desc": "Chrome read-aloud, text size, high contrast and a calm screen.",
+      "cta": "Open settings"
     }
   },
   "nav": {
@@ -82,7 +87,9 @@
     "nextAct": "Next act",
     "close": "Close",
     "start": "Begin the verse",
-    "hint": "Star Whisper",
+    "hint": "Hint",
+    "replay": "Replay voice",
+    "a11y": "Read-aloud & accessibility",
     "share": "Share result",
     "retry": "Try again",
     "again": "Play again",
@@ -262,6 +269,8 @@
     "sfx": "Sound effects",
     "language": "Language",
     "howto": "How to play",
+    "tts": "Read aloud",
+    "a11y": "Read-aloud & access",
     "giveUp": "Leave the verse",
     "resume": "Resume",
     "restart": "Replay this verse"
@@ -311,8 +320,9 @@
     "li2": "Letters always line up in canonical order. Fill the gaps between the seed stars in the right sequence.",
     "li3": "The neighbours' whisper shows the nearest placed stars on either side. 'start' and 'end' mean there is nothing beyond.",
     "li4": "Consecutive correct placements raise Harmony and earn more Light; a miss breaks the chain. In Endless Melody a miss also costs a life star.",
-    "li5": "Star Whisper reveals the correct seat but costs 150 Light and forfeits the Flawless and Silent bonuses.",
-    "li6": "Keyboard: ← → move between empty seats, Enter or Space to place, H for a whisper, Esc to pause."
+    "li5": "Each press of the ? hint button climbs one of four steps, from a gentle rule reminder to marking the exact seat. Every step costs 150 Light and forfeits the Flawless and Silent bonuses.",
+    "li6": "Keyboard: ← → move between empty seats, Enter or Space to place, H for a hint, Esc to pause.",
+    "li7": "Open 'Read-aloud · Access' on the home screen to toggle Chrome read-aloud, text size, high contrast and a calm screen. Hints and guidance can be heard as well as read."
   },
   "daily": {
     "title": "Today's Star",
@@ -330,7 +340,12 @@
   },
   "aria": {
     "pause": "Pause",
-    "hint": "Star Whisper",
+    "hint": "Hint",
+    "hintNext": "Show hint: level {level} of {max}, {tier}",
+    "hintDone": "All hint levels shown. Place the star to reset hints.",
+    "hintOff": "No hints are available right now.",
+    "replay": "Replay the last read-aloud",
+    "a11y": "Open read-aloud and accessibility settings",
     "language": "Switch language",
     "sound": "Toggle sound",
     "socketEmpty": "Seat {n}, empty",
@@ -342,11 +357,93 @@
   },
   "float": {
     "combo": "Harmony ×{m}",
-    "hint": "Whisper −150",
+    "hint": "Hint −150",
     "perfect": "Flawless Melody!",
     "silent": "Silent bonus +100",
     "heart": "Life star +1",
     "miss": "Harmony broken",
     "verse": "Verse complete!"
+  },
+  "hint": {
+    "button": "Hint",
+    "badge": "Hint {level} / {max}",
+    "firstStar": "start",
+    "lastStar": "end",
+    "and": " and ",
+    "tier": {
+      "1": "Gentle hint",
+      "2": "Step-by-step hint",
+      "3": "Almost there",
+      "4": "Answer seat"
+    },
+    "ttsLabel": "Hint {level}. {tier}.",
+    "l1": {
+      "consPlain": "This star is a plain consonant: {chName}. Remember the order of the 19 consonants.",
+      "consDouble": "This star is a doubled consonant: {chName}. A doubled letter comes right after the plain letter it doubles.",
+      "vowelPlain": "This star is a plain vowel: {chName}. Remember the order of the 21 vowels.",
+      "vowelCompound": "This star is a blended vowel: {chName}. A blended vowel sits beside its root plain vowel.",
+      "syllable": "This star is the syllable {chName}. Hum the song ga-na-da-ra-ma-ba-sa."
+    },
+    "l2": {
+      "plain": "It is number {ordinal} of {total} in the order. Left neighbour: {prev}. Right neighbour: {next}.",
+      "double": "Doubled consonant {chName} is made by writing {base} twice. It sits right after {base} and just before {next}.",
+      "compound": "Blended vowel {chName} is made from {from}. It sits among the blended vowels after its root vowel {root}. It is number {ordinal} of {total}.",
+      "syllable": "In the song ga-na-da-ra-ma-ba-sa-a-ja-cha-ka-ta-pa-ha it is number {ordinal}. Left neighbour: {prev}. Right neighbour: {next}."
+    },
+    "l3": {
+      "text": "Almost there. Left neighbour: {left}. Right neighbour: {right}. Count the {zoneSize} empty seats between them to find where this star belongs."
+    },
+    "l4": {
+      "text": "The answer is seat {seat}. Its left neighbour is {left} and its right neighbour is {right}. Place the star on that seat."
+    }
+  },
+  "tts": {
+    "active": "Fallen star, {spoken}. Where does it go?",
+    "miss": "Look again. The {spoken} star belongs between {left} on the left and {right} on the right.",
+    "verseClear": "Verse complete. You earned {stars} stars.",
+    "win": "Congratulations. You completed the verse.",
+    "lose": "All life stars are gone. Try again.",
+    "intro": "{title}. {desc}",
+    "result": "{title}. Light {score}.",
+    "preview": "Hello. This is Ganada, Melody of the Stars read-aloud. This is how I sound.",
+    "nothing": "There is nothing to replay yet.",
+    "off": "Read-aloud is off. You can turn it on in Read-aloud and Access settings.",
+    "noVoice": "No voice is available yet."
+  },
+  "a11y": {
+    "open": "Read-aloud & accessibility settings",
+    "short": "Read aloud",
+    "kicker": "Special education support",
+    "title": "Read-aloud & Accessibility",
+    "desc": "Adjust read-aloud and display settings for each student. Settings are saved on this device.",
+    "tts": "Read aloud (Chrome TTS)",
+    "ttsDesc": "Reads hints and guidance with Chrome's speech synthesis.",
+    "autoRead": "Auto read-aloud",
+    "autoReadDesc": "Automatically reads new stars and guidance.",
+    "rate": "Speech rate",
+    "rateSlow": "Slow",
+    "rateNormal": "Normal",
+    "rateFast": "Fast",
+    "voice": "Voice",
+    "voiceAuto": "Auto (Chrome voice)",
+    "voiceNone": "No voice is available.",
+    "preview": "Preview voice",
+    "unsupported": "This browser does not offer Chrome speech synthesis. Open the page in Chrome to use it.",
+    "voicesReady": "{n} voices available",
+    "textSize": "Text size",
+    "sizeNormal": "Normal",
+    "sizeLarge": "Large",
+    "sizeXL": "Extra large",
+    "contrast": "High-contrast screen",
+    "contrastDesc": "Raises the contrast of text and controls against the background.",
+    "calm": "Calm screen",
+    "calmDesc": "Reduces sparkle and motion to help focus.",
+    "hintsTitle": "Step-by-step hints",
+    "hintsDesc": "Each press of the ? button gives a more detailed hint, from a gentle nudge to the answer seat.",
+    "step1": "1 · Gentle — letter type and rule",
+    "step2": "2 · Step-by-step — origin and neighbours",
+    "step3": "3 · Strong — neighbours and empty-seat range",
+    "step4": "4 · Answer — marks the exact seat",
+    "saved": "Settings saved."
   }
 }

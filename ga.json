@@ -2,8 +2,8 @@
   "id": "ganada-melody-of-stars",
   "title": "가나다: 별의 가락",
   "subtitle": "GANADA: Melody of the Stars",
-  "version": "1.0.0",
-  "tagline": "흩어진 한글 자모 마흔 개를 별자리로 되돌리는 소리의 퍼즐. 닿소리와 홀소리, 쌍자음과 겹모음의 순서를 별을 놓으며 몸으로 익힌다.",
+  "version": "1.1.0",
+  "tagline": "흩어진 한글 자모 마흔 개를 별자리로 되돌리는 소리의 퍼즐. 닿소리와 홀소리, 쌍자음과 겹모음의 순서를 별을 놓으며 몸으로 익힌다. 특수교육대상 학생을 위해 크롬 TTS 읽어주기와 약한 힌트에서 정답 자리까지 이어지는 네 단계 힌트, 고대비·글자 크기·차분한 화면을 갖췄다.",
   "domain": "한글 자모의 정식 순서: 닿소리(자음) 19자, 홀소리(모음) 21자, 쌍자음의 위치, 겹모음의 위치, 음절 가~하 14자",
   "knowledgeGoal": "이웃한 씨앗 별 사이의 빈자리를 한글 자모의 정식 순서(닿소리 ㄱ→ㅎ, 홀소리 ㅏ→ㅣ, 쌍소리는 홑소리 바로 뒤, 겹모음은 뿌리 홑모음 곁)에 맞게 채운다.",
   "genre": "puzzle",
@@ -42,6 +42,8 @@
         "hearts": { "type": "integer", "minimum": 0 },
         "hintsLeft": { "type": "integer" },
         "hintsUsed": { "type": "integer", "minimum": 0 },
+        "hintLevel": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "hintsMaxLevel": { "type": "integer", "minimum": 1 },
         "mistakes": { "type": "integer", "minimum": 0 },
         "placed": { "type": "integer", "minimum": 0 },
         "total": { "type": "integer", "minimum": 0 },
@@ -76,7 +78,7 @@
     "capabilities": [
       {
         "id": "hangul-jamo-order",
-        "description": "자모의 정식 순서를 떠올려 이웃의 소리(양옆에 놓인 별)를 단서로 빈자리를 채운다.",
+        "description": "자모의 정식 순서를 떠올려 이웃의 소리(양옆에 놓인 별)를 단서로 빈자리를 채운다. 막히면 ? 힌트가 1단계(종류·규칙) → 2단계(어원·앞뒤 차례) → 3단계(이웃·빈자리 범위) → 4단계(정답 자리)로 최소 촉진에서 최대 촉진까지 안내한다.",
         "eval": { "split": "heldout", "metrics": ["success", "score"] },
         "leakCheck": "보이는 자리·손에 든 글자·합법 행동은 그대로 두고, 아직 나오지 않은 글자의 순서와 난수만 바꾼 두 변형에서 관찰이 같은지 확인한다."
       }

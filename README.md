@@ -2,6 +2,7 @@
 
 > 흩어진 한글 자모 마흔 개를 제 별자리로 되돌리는 소리의 퍼즐.
 > **가락 엔진(Garak Engine) v1.0.0** 위에서 돌아가며, 홍콩대학교 HKUDS의 **Game-Anything** 패키지 규율(순수 규칙 · 지식 지도 · `window.__GA__` v1 · 에이전트 기준선)에 맞춰 빚었습니다.
+> 특수교육대상 학생을 위해 **크롬 TTS 읽어주기**, **`?` 버튼의 네 단계 힌트(약한 힌트 → 정답 자리)**, 고대비·글자 크기·차분한 화면을 갖췄습니다. → [특수교육 지원 안내](docs/special-education.md)
 
 **▶ 바로 플레이: <https://soccess.github.io/ganada-melody-of-stars/>**
 
@@ -10,6 +11,10 @@
 | 이야기 · 제1막 | 마흔 개의 별 (40자) | 결과 |
 | --- | --- | --- |
 | ![play](docs/screenshots/play-dawn-act1.png) | ![forty stars](docs/screenshots/play-forty-stars.png) | ![result](docs/screenshots/result-story.png) |
+
+| `?` 단계별 힌트 (2단계) | 읽어주기 · 접근성 설정 | 일시정지 메뉴 (읽어주기 토글) |
+| --- | --- | --- |
+| ![hint ladder](docs/screenshots/hint-ladder.png) | ![accessibility settings](docs/screenshots/a11y-settings.png) | ![pause](docs/screenshots/pause.png) |
 
 ---
 
@@ -20,6 +25,7 @@
 - **퀴즈가 아니라 게임입니다.** 문제를 내고 외우게 하지 않습니다. 양옆에 이미 놓인 별을 알려 주는 **이웃의 소리**를 읽고, 순서를 떠올려 자리를 고르는 긴장감 속에서 규칙이 몸에 붙습니다.
 - **여섯 개의 하늘, 여섯 개의 가락.** 막마다 팔레트·음계·별자리 배치가 달라지고, 홈·이야기·연습 화면도 글자 묶음에 맞는 하늘로 물듭니다.
 - **밤하늘은 코드가 그립니다.** 캔버스 2장(하늘·입자)과 Web Audio만으로 은하수, 오로라, 혼천의 고리, 산등성이, 유성, 별가루, 그리고 계면조/오음계 생성 음악과 가야금 같은 타격음·종소리를 실시간 합성합니다. 외부 게임 엔진도, 이미지·음원 파일도 없습니다.
+- **배우는 길을 조절합니다.** `?` 힌트는 약한 힌트에서 정답 자리까지 네 단계로 자세해지고, 크롬 TTS가 힌트와 안내를 읽어 줍니다. 글자 크기·고대비·차분한 화면·자동 읽어주기는 기기에 저장됩니다. 특수교육대상 학생을 위한 설계는 [docs/special-education.md](docs/special-education.md)에 정리했습니다.
 
 ### 스크린숏
 
@@ -45,30 +51,72 @@
 | --- | --- |
 | 자리 배치 | `100 × (1 + 0.25 × min(조화, 12))` — 첫 배치 ×1.00, 연속 최대 ×4.00 |
 | 실수 | 조화 0으로 초기화, 별 등급 하락 (무한의 가락은 생명 별 −1) |
-| 별의 속삭임 | 빛 −150 (0 미만으로 내려가지 않음), 정답 자리를 표시, 무결·고요 보너스 상실 |
-| 가락 완성 보너스 | 무결(실수 0) **+300**, 고요(속삭임 0) **+100** |
-| 별 등급 | 실수 0·속삭임 0 → ★★★ · 실수 ≤1·속삭임 ≤1 → ★★☆ · 그 외 → ★☆☆ |
+| 힌트(?) 단계별 속삭임 | 단계마다 빛 −150 (0 미만으로 내려가지 않음). 1~3단계는 정답 자리를 밝히지 않고 규칙·어원·범위만 알려 주며, 4단계에서 정답 자리를 표시. 무결·고요 보너스 상실 |
+| 가락 완성 보너스 | 무결(실수 0) **+300**, 고요(힌트 0) **+100** |
+| 별 등급 | 실수 0·힌트 0 → ★★★ · 실수 ≤1·힌트 ≤1 → ★★☆ · 그 외 → ★☆☆ |
 
 ### 모드
 
 | 모드 | 내용 |
 | --- | --- |
 | **이야기** | 6막 · 총 14가락. 제1막 여명의 자음(홑닿소리 14, 3가락) → 제2막 바람의 모음(홑홀소리 10, 3가락) → 제3막 쌍성의 자음(닿소리 19, 첫 가락은 홑소리 14자를 씨앗 별로) → 제4막 겹빛의 모음(홀소리 21, 첫 가락은 홑모음 10자를 씨앗 별로) → 제5막 마흔 개의 별(닿소리 19 + 홀소리 21) → 제6막 가나다의 노래(음절 가~하 14). 막을 모두 완성하면 다음 별자리가 열립니다. 최대 별 42개. |
-| **무한의 가락** | 생명 별 3개. 글자 묶음과 씨앗 별의 수가 점점 까다로워지는 가락이 끝없이 이어집니다. 최고 기록은 저장됩니다. |
-| **오늘의 별** | 날짜로 시드가 고정된 세 가락(자음 19 · 모음 21 · 음절 14). 생명 별 없이 실수해도 이어지며, 결과를 텍스트로 나눌 수 있습니다. |
-| **연습의 뜰** | 6가지 글자 묶음 × 3난이도(넉넉히·보통·씨앗 둘), 속삭임 무한, **순서 미리보기** 켜고 끄기. 완성하면 다음 가락이 자동으로 이어집니다. |
+| **무한의 가락** | 생명 별 3개. 글자 묶음과 씨앗 별의 수가 점점 까다로워지는 가락이 끝없이 이어집니다. 힌트 무한(별마다 4단계), 최고 기록은 저장됩니다. |
+| **오늘의 별** | 날짜로 시드가 고정된 세 가락(자음 19 · 모음 21 · 음절 14). 생명 별 없이 실수해도 이어지며, 가락마다 힌트 4번, 결과를 텍스트로 나눌 수 있습니다. |
+| **연습의 뜰** | 6가지 글자 묶음 × 3난이도(넉넉히·보통·씨앗 둘), 힌트 무한(별마다 4단계), **순서 미리보기** 켜고 끄기. 완성하면 다음 가락이 자동으로 이어집니다. |
 | **순서 도감** | 닿소리 19·홀소리 21·음절 14의 전체 순서, 쌍소리·겹소리의 어원 표기(ㄱ+ㄱ, ㅗ+ㅐ …), 노래 암기법. |
 
 ### 조작
 
-- **마우스/터치**: 떨어진 별 끌어다 놓기, 빈자리 누르기, `?`를 누르면 정답 자리 표시, `별의 속삭임` 버튼.
-- **키보드**: `← → ↑ ↓` 빈자리 이동 · `Enter`/`Space` 놓기 · `H` 속삭임 · `P`/`Esc` 일시정지 · `M` 음소거.
-- **일시정지 메뉴**: 계속하기, 이 가락 다시 부르기, 음악·효과음 전환, **한국어 ⇄ English 실시간 전환**(진행 상태 유지), 노는 법, 그만두기.
+- **마우스/터치**: 떨어진 별 끌어다 놓기, 빈자리 누르기. `?` 버튼을 누르면 약한 힌트부터 한 단계씩 자세해지고(네 번째에 정답 자리 표시), HUD의 다시 듣기·접근성 버튼과 일시정지 메뉴의 `별의 속삭임` 토글로 읽어주기와 화면 설정을 조절합니다.
+- **키보드**: `← → ↑ ↓` 빈자리 이동 · `Enter`/`Space` 놓기 · `H` 힌트(다음 단계) · `R` 마지막 안내 다시 듣기 · `P`/`Esc` 일시정지 · `M` 음소거.
+- **일시정지 메뉴**: 계속하기, 이 가락 다시 부르기, 음악·효과음·읽어주기 전환, **읽어주기 · 접근성 설정**, **한국어 ⇄ English 실시간 전환**(진행 상태 유지), 노는 법, 그만두기.
 - 탭이 뒤로 가면 자동으로 일시정지합니다.
 
 ---
 
-## 3. 한글 자모 순서 (게임에 담긴 규범)
+## 3. 특수교육 지원 — Chrome TTS · 단계별 힌트
+
+자세한 배경과 설계는 [docs/special-education.md](docs/special-education.md)에 있습니다.
+
+### `?` 버튼: 약한 힌트 → 정답 자리 (least-to-most prompting)
+
+| 단계 | 이름 | 안내 내용 | 보드 위 단서 | 정답 자리 |
+| --- | --- | --- | --- | --- |
+| 1 | 약한 힌트 | 글자의 종류와 규칙 (예: 쌍자음은 홑소리 바로 뒤) | 없음 | 공개 안 함 |
+| 2 | 차근차근 힌트 | 어원과 전체 순서에서 앞뒤 차례 (예: ㄲ은 ㄱ을 두 번 쓴 글자, ㅘ는 ㅗ와 ㅏ가 합쳐진 글자) | 뿌리 글자에 점선 강조·✦ | 공개 안 함 |
+| 3 | 거의 다 왔어요 | 이웃의 소리와 빈자리 범위 (예: 왼쪽 ㅋ 별·오른쪽 ㅍ 별 사이 빈자리 2개) | 빈자리 구간 전체에 점선 강조 | 공개 안 함 |
+| 4 | 정답 자리 | 정확한 자리 번호와 양옆 이웃 | 정답 자리 하나에 금빛 테두리·✦ | 공개 |
+
+- 단계마다 빛 −150, 별마다 네 단계까지이며, 다음 별을 놓으면 다시 1단계부터 시작합니다.
+- 이야기·오늘의 별은 가락마다 4번, 연습의 뜰·무한의 가락은 무제한(별마다 4단계)입니다.
+- 힌트 카드는 `aria-live="polite"`로 낭독되고, 같은 문장을 크롬 TTS가 소리로도 읽어 줍니다.
+
+### Chrome TTS 읽어주기 (`engine/garak-tts.js`)
+
+- Web Speech API(`window.speechSynthesis` + `SpeechSynthesisUtterance`)만 사용합니다. 외부 라이브러리·음원 파일이 없습니다.
+- Chrome의 `Google 한국의` 등 Google 음성을 우선 선택하고, `voiceschanged`와 지연 재조회로 비동기 음성 목록을 반영합니다. 목소리를 직접 고를 수도 있습니다.
+- Chrome이 긴 문장을 끊지 않도록 문장부호·길이 기준으로 나눠 이어 읽고, 일시정지·재개·취소를 게임 상태와 맞춥니다.
+- 읽어 주는 대상: `?` 힌트 각 단계, 자동 읽어주기(새 별·시작 안내·오답 안내·결과), 미리 듣기, 다시 듣기(`R`).
+- 자모 발음은 `spoken` 값(ㄲ → 쌍기역, ㅘ → 와, ㅢ → 의)으로, 영어 로케일에서는 로마자로 읽습니다.
+
+### 표시·조작 설정 (홈 「읽어주기 · 접근성」, HUD 아이콘, 일시정지 메뉴)
+
+| 설정 | 선택지 | 효과 |
+| --- | --- | --- |
+| 읽어주기 | 켜기 / 끄기 (기본 켜기) | 크롬 TTS 사용 |
+| 자동 읽어주기 | 켜기 / 끄기 | 새 별·안내·결과를 자동으로 읽음 |
+| 읽기 속도 | 느리게 0.7 / 보통 0.9 / 빠르게 1.1 | 발화 속도 |
+| 목소리 | 자동 / Chrome 음성 목록 | 선호 음성 저장 |
+| 글자 크기 | 보통 100% / 크게 125% / 아주 크게 150% | 힌트 카드·코치·모달·메뉴·HUD 글자 확대 |
+| 고대비 화면 | 켜기 / 끄기 | 불투명 어두운 표면, 흰 테두리, 노란 강조, 점선/실선/✦로 모양 구분 |
+| 차분한 화면 | 켜기 / 끄기 | 입자·번쩍임·흔들림·전환 최소화 |
+
+- 새 조작부는 44×44 CSS px 이상이며, 설정은 `localStorage["garak.save.v1"].settings`에 저장되어 새로고침 후에도 유지됩니다.
+- 모든 설정은 한국어·English 화면에서 즉시 반영되고, 모달을 다시 열어도 유지됩니다.
+
+---
+
+## 4. 한글 자모 순서 (게임에 담긴 규범)
 
 ```
 닿소리 19  ㄱ ㄲ ㄴ ㄷ ㄸ ㄹ ㅁ ㅂ ㅃ ㅅ ㅆ ㅇ ㅈ ㅉ ㅊ ㅋ ㅌ ㅍ ㅎ
@@ -86,7 +134,7 @@
 
 ---
 
-## 4. 가락 엔진 (Garak Engine) v1.0.0
+## 5. 가락 엔진 (Garak Engine) v1.0.0
 
 순수 클래식 스크립트(전역 `window.Garak`), 런타임 의존성 0, `file://`에서도 동작. 게임 규칙은 DOM·시계·난수를 모르는 순수 함수 묶음이고, 화면은 상태에서만 그립니다.
 
@@ -100,23 +148,25 @@
 | `engine/garak-sky.js` | `SkyPainter`: 하늘 그라디언트, 성운, 반짝이는 별밭, 유성, 오로라 커튼, 혼천의 고리, 겹산, 부유하는 별가루, 테마 교차 전환 |
 | `engine/garak-audio.js` | `AudioDirector`: 오음계 생성 음악(패드·드론·플럭·맥박·벨, 조화 단계에 따라 레이어 증가), 리버브, 자모 순서에 따라 음높이가 오르는 배치 종소리와 효과음 |
 | `engine/garak-pointer.js` | `DragHelper`: 포인터 캡처 기반 드래그·탭 판별(마우스·터치·펜) |
+| `engine/garak-tts.js` | `TTS` (Narrator): 크롬 `speechSynthesis` 래퍼 — Google 한국어 음성 우선 선택, 비동기 음성 목록, 문장 분할, 일시정지·재개·취소, 미리듣기·다시듣기 기록 |
 | `engine/garak-ga-bridge.js` | `createBridge(def)`: Game-Anything `window.__GA__` v1 규약을 순수 규칙 정의 위에 노출 |
 
 ### 게임 규칙 (`game/rules.js`)
 
 - 상태 `S`는 JSON 평문이며 난수기 `S._rng`가 상태 안에 들어 있어 **같은 시드 + 같은 행동 → 항상 같은 상태**입니다.
 - `window.GAME_RULES = { init, actions, apply, status, progress, tags, env, helpers, build }`
-- 액션: `place:<자리번호>`, `hint`, `wait`(idle). 배치·힌트·실수·가락 완성·진행 이벤트를 `S.events`에 남겨 화면이 연출에 사용합니다.
+- 액션: `place:<자리번호>`, `hint`(누를 때마다 1→2→3→4단계로 상승하는 단계별 힌트), `wait`(idle). 배치·힌트·실수·가락 완성·진행 이벤트를 `S.events`에 남겨 화면이 연출에 사용합니다. 힌트 이벤트에는 `level`, `maxLevel`, `reveal`이 들어가고, 정답 자리(`hintIndex`)는 4단계에서만 설정됩니다.
+- `helpers.hintFor(S, level)`은 글자 종류·어원(`from`)·앞뒤 차례(`prev`/`next`)·양옆 이웃(`left`/`right`)·빈자리 구간(`zone`, `zoneSize`)·표시 자리(`seat`)를 담은 구조화된 힌트 설명을 돌려줍니다. 문장은 화면/i18n이 만들고 규칙은 글을 모릅니다.
 - `window.__GA__`(v1): `version, reset, state, status, legalActions, step, progress, snapshot, restore, actionTags, phase` + 화면용 `spec, task, on`.
-- 헤드리스 `env` 훅: `observe`(미래 순서를 숨긴 좌석 시점), `toText`, `legal`, `task`, `setup`, `verify`, `counterfactual`(미래 순서·난수만 바꾼 두 변형), `reward`.
+- 헤드리스 `env` 훅: `observe`(미래 순서를 숨긴 좌석 시점 + `hintLevel`/`hintsMaxLevel`), `toText`, `legal`, `task`, `setup`, `verify`, `counterfactual`(미래 순서·난수만 바꾼 두 변형), `reward`.
 - 기본 제공 시나리오: `story(act,wave)`, `practice(setId,level)`, `daily(date)`, `endless`, `mixed(difficulty 1~4)`.
 
 ### 화면 (`game/main.js`, `game/style.css`, `game/index.html`)
 
 - 테마 6종: `dawn`(홑닿소리) · `jade`(홑홀소리) · `violet`(쌍자음) · `sunset`(겹모음) · `aurora`(마흔 글자) · `gold`(음절). `setId`만 보고 하늘·UI 강조색·음악이 함께 바뀝니다.
 - 캔버스 하늘·입자 위에 유리 질감 DOM UI를 얹고, 자리 타일은 CSS 그리드로 반응형 재배치합니다(와이드: 닿소리 10열/홀소리 11열, 휴대폰: 7열, 타일 크기는 뷰포트에 맞춰 자동 계산).
-- 저장: `localStorage["garak.save.v1"]` — 막·가락별 최고 별/점수, 무한 최고 기록, 날짜별 오늘의 별, 설정(언어·음악·효과음·음소거·순서 미리보기).
-- 접근성: 자리·버튼 `aria-label`, `aria-live` 코치/토스트, 포커스 링, 44px 이상 터치 타깃(휴대폰 47px), `prefers-reduced-motion` 존중, 키보드만으로 전체 플레이 가능.
+- 저장: `localStorage["garak.save.v1"]` — 막·가락별 최고 별/점수, 무한 최고 기록, 날짜별 오늘의 별, 설정(언어·음악·효과음·음소거·순서 미리보기·읽어주기·자동 읽어주기·읽기 속도·목소리·글자 크기·고대비·차분한 화면).
+- 접근성(특수교육 지원): 자리·버튼 `aria-label`, `aria-live` 코치·힌트 카드·토스트, 포커스 링, 44px 이상 터치 타깃, `prefers-reduced-motion`과 차분한 화면, 키보드만으로 전체 플레이, 크롬 TTS 읽어주기, 3단계 글자 크기, 고대비 화면, 점선/실선/✦로 색과 무관한 힌트 단서.
 
 ### 딥링크 / 테스트용 쿼리
 
@@ -133,22 +183,25 @@
 
 ---
 
-## 5. Game-Anything과의 연결
+## 6. Game-Anything과의 연결
 
-HKUDS(홍콩대학교 데이터 인텔리전스 연구실)의 **[Game-Anything](https://github.com/HKUDS/Game-Anything)**(MIT)을 `vendor/Game-Anything`에 얕은 스파스 클론으로 내려받아(커밋 `0e13dda`) 그 규율을 읽고 따랐습니다. `vendor/`는 `.gitignore`에 있어 이 저장소에는 포함되지 않습니다.
+HKUDS(홍콩대학교 데이터 인텔리전스 연구실)의 **[Game-Anything](https://github.com/HKUDS/Game-Anything)**(MIT)을 2026-12-17에 `vendor/Game-Anything`으로 실제 내려받았습니다(커밋 `0e13dda66d07930737231707b5ca2a9b7841c6f1`, sparse checkout: `modes/guided/skills`, `harness/core/schemas`, `harness/agent-api`, `integrations`). `vendor/`는 `.gitignore`에 있어 저장소에는 포함되지 않으며, [`scripts/vendor-game-anything.sh`](scripts/vendor-game-anything.sh)로 같은 체크아웃을 재현할 수 있습니다.
+
+내려받은 저장소에서 `ga-accessibility/SKILL.md`, `ga-ux-flow/references/accessibility.md`, `ga.schema.json`, `requirements.schema.json`, `game-api.md`를 확인해 이번 특수교육 지원 기능에 적용했습니다: 44px 터치 목표, 4.5:1 텍스트 대비, 텍스트 배율, 색에만 기대지 않는 단서(점선/실선/✦), `aria-live` 상태 안내, `prefers-reduced-motion`과 차분한 화면, 설정 저장, 그리고 `env.observationSpace`의 힌트 단계 공개.
 
 | Game-Anything 규율 | 이 저장소의 구현 |
 | --- | --- |
-| 패키지 설명 | [`ga.json`](ga.json) — id, 제목, 도메인, 지식 목표, 진입점, 뷰포트, i18n, 기준선, `env` 선언 |
-| 사용자 요구 보존 | [`requirements.json`](requirements.json) — 원문 `userWords`(frozen)와 R1~R5 |
+| 패키지 설명 | [`ga.json`](ga.json) v1.1.0 — id, 제목, 도메인, 지식 목표, 진입점, 뷰포트, i18n, 기준선, `env` 선언(`hintLevel`, `hintsMaxLevel` 포함) |
+| 사용자 요구 보존 | [`requirements.json`](requirements.json) — 원문 `userWords` + 2026-12-17 소유자 요청, R1~R10(특수교육·크롬 TTS·단계별 힌트·배포 포함) |
 | 규칙 지도 | [`design/knowledge.json`](design/knowledge.json) — K1~K5(규범 순서, 오개념, 출처, 메커니즘, 검증) |
 | 기준선 정책 | [`agents/informed.mjs`](agents/informed.mjs)(정답 순서를 아는 기준선), [`agents/random.mjs`](agents/random.mjs) |
-| 브라우저 API | `window.__GA__` v1, `window.__GA_READY__`, `?seed=`, `?fast=1`, `data-ga-action`(빈자리 `place:<i>`, `hint`) |
-| 헤드리스 환경 | `GAME_RULES.env` 훅 + `scripts/benchmark.mjs`로 기준선 비교 |
+| 브라우저 API | `window.__GA__` v1, `window.__GA_READY__`, `?seed=`, `?fast=1`, `data-ga-action`(빈자리 `place:<i>`, `hint`), `window.__garakTTS`(테스트·검증용 TTS 내레이터) |
+| 헤드리스 환경 | `GAME_RULES.env` 훅 + `scripts/benchmark.mjs`로 기준선 비교. `observe`가 `hintLevel`/`hintsMaxLevel`을 노출 |
 | 지식 태그 | `actionTags`: 자모 종류에 따라 `K1~K5`의 `:follow`/`:violate` |
-| 앱 국제화 | `game/i18n/ko.json`·`en.json`(원본) → `scripts/build-i18n.mjs`가 `bundle.js` 생성, `?lang=` 즉시 전환 |
+| 앱 국제화 | `game/i18n/ko.json`·`en.json`(원본, 힌트·TTS·접근성 문구 포함) → `scripts/build-i18n.mjs`가 `bundle.js` 생성, `?lang=` 즉시 전환 |
+| 접근성 지침 | `ga-accessibility`·`ga-ux-flow/accessibility`의 44px 목표, 텍스트 확대, 고대비, 차분한 화면, 상태 메시지, 설정 저장을 [특수교육 지원](docs/special-education.md)에 반영 |
 
-> 참고: 이 환경에는 Node.js가 없어 `ga` CLI 검증 자체는 실행하지 않았고, 대신 같은 규약을 따르는 자체 단위·E2E·기준선 검증을 갖췄습니다.
+> 참고: 이 환경에는 Bun과 Node.js가 있어 자체 단위·E2E·기준선 검증과 i18n 빌드 검사를 실행했습니다. `ga` CLI 자체 설치는 하지 않았고, 같은 규약을 따르는 자체 테스트로 검증합니다.
 
 ### 기준선 비교 (`bun scripts/benchmark.mjs`, 과제별 24시드)
 
@@ -163,11 +216,11 @@ HKUDS(홍콩대학교 데이터 인텔리전스 연구실)의 **[Game-Anything](
 | mixed 난이도 4 | 100% / 6,033 / 0.0 | **58%** / 1,340 / 137.6 |
 | 연습 자음 19 보통 | 100% / 4,050 / 0.0 | 100% / 1,583 / 97.0 |
 
-(무한의 가락은 끝이 없어 '성공' 대신 빛으로 비교합니다: informed 83,383 vs random 17. informed는 모든 과제에서 실수 0·속삭임 0으로 완주합니다.)
+(무한의 가락은 끝이 없어 '성공' 대신 빛으로 비교합니다: informed 83,383 vs random 17. informed는 모든 과제에서 실수 0·힌트 0으로 완주합니다.)
 
 ---
 
-## 6. 프로젝트 구조
+## 7. 프로젝트 구조
 
 ```
 game_anything/
@@ -175,40 +228,44 @@ game_anything/
 ├─ .nojekyll                  # GitHub Pages 그대로 서빙
 ├─ ga.json / requirements.json / design/knowledge.json
 ├─ agents/informed.mjs · random.mjs
-├─ engine/                    # 가락 엔진 (core, dom, i18n, save, canvas, sky, audio, pointer, ga-bridge)
+├─ engine/                    # 가락 엔진 (core, dom, i18n, save, canvas, sky, audio, pointer, tts, ga-bridge)
 ├─ game/
 │  ├─ index.html · style.css · main.js · rules.js
-│  ├─ data/hangul.js          # 자모 40자·음절 14자·묶음 6종·이야기 6막·무한/오늘 설정
+│  ├─ data/hangul.js          # 자모 40자·음절 14자·묶음 6종·이야기 6막·무한/오늘 설정·TTS 발음(spoken)
 │  └─ i18n/{ko,en}.json + bundle.js
-├─ scripts/                   # build-i18n.mjs · serve.mjs · shots.mjs · benchmark.mjs
-├─ tests/                     # data-rules.test.mjs · i18n-engine.test.mjs · e2e.mjs
+├─ scripts/                   # build-i18n.mjs · serve.mjs · shots.mjs · benchmark.mjs · vendor-game-anything.sh
+├─ tests/                     # data-rules.test.mjs · a11y-tts.test.mjs · i18n-engine.test.mjs · e2e.mjs
 ├─ docs/screenshots/          # README용 스크린숏
-└─ vendor/Game-Anything/      # (미커밋) 참고용 HKUDS/Game-Anything
+├─ docs/special-education.md  # 특수교육 지원 설계·검증 문서
+└─ vendor/Game-Anything/      # (미커밋) HKUDS/Game-Anything 스파스 체크아웃 (0e13dda)
 ```
 
-## 7. 실행과 검증
+## 8. 실행과 검증
 
 ```bash
 bun install                       # playwright-core (개발용, E2E·스크린숏 전용)
 bun run serve                     # http://127.0.0.1:4173/game/index.html
 bun run build:i18n                # i18n JSON → bundle.js (--check로 최신 여부 확인)
-bun test tests/                   # 단위 테스트 34개 (데이터·규칙·브리지·i18n·엔진 유틸)
-bun tests/e2e.mjs                 # 실제 Chrome E2E 83개 검사 (서버 실행 중이어야 함)
+bun test tests/                   # 단위 테스트 40개 (데이터·규칙·힌트 사다리·브리지·TTS·i18n·엔진 유틸)
+bun tests/e2e.mjs                 # 실제 Chrome E2E 156개 검사 (서버 실행 중이어야 함)
 bun scripts/benchmark.mjs         # informed vs random 기준선 비교
 bun run shots                     # 주요 화면 스크린숏 → shots/ (로컬 Chrome 사용)
+bash scripts/vendor-game-anything.sh  # vendor/Game-Anything 다시 내려받기
 ```
 
-E2E는 이야기 완주·결과·저장, 일시정지·실시간 언어 전환(상태 불변), 힌트·키보드·드래그, 연습 자동 이어가기, 무한 모드 생명 별·최고 기록, 오늘의 별 3가락·공유, 휴대폰(390×844) 넘침 없음·44px 터치 타깃·마흔 글자 완주, 홈 언어 전환·음소거 저장을 확인합니다.
+E2E는 이야기 완주·결과·저장, 일시정지·실시간 언어 전환(상태 불변), **네 단계 힌트 사다리(약함→정답)와 단계별 시각 단서**, **크롬 TTS 발화·다시 듣기·미리 듣기**, **접근성 설정(글자 크기·고대비·차분한 화면·속도·자동 읽어주기·목소리)과 새로고침 유지**, 키보드·드래그, 연습 자동 이어가기, 무한 모드 생명 별·최고 기록, 오늘의 별 3가락·공유, 휴대폰(390×844) 넘침 없음·44px 터치 타깃·마흔 글자 완주, 영어 힌트·겹모음 뿌리 강조, 홈 언어 전환·음소거 저장을 확인합니다.
 
-## 8. 배포
+## 9. 배포
 
 - 저장소: <https://github.com/soccess/ganada-melody-of-stars>
 - GitHub Pages: `main` 브랜치 루트 → <https://soccess.github.io/ganada-melody-of-stars/> (`/game/index.html`이 본편, 루트는 리다이렉트)
-- 빌드 단계가 없는 정적 사이트입니다. 폰트는 Google Fonts(Noto Serif KR, Noto Sans KR, Cormorant Garamond)에서 불러오며 네트워크가 없어도 시스템 명조/고딕으로 정상 동작합니다.
+- 빌드 단계가 없는 정적 사이트입니다. 폰트는 Google Fonts(Noto Serif KR, Noto Sans KR, Cormorant Garamond)에서 불러오며 네트워크가 없어도 시스템 명조/고딕으로 정상 동작합니다. 크롬 읽어주기는 브라우저 내장 음성 합성(Web Speech API)을 사용하므로 별도 서버가 필요 없습니다.
 
-## 9. 라이선스 및 크레딧
+## 10. 라이선스 및 크레딧
 
 - 이 저장소의 코드·문서·스크린숏: **MIT © 2026 soccess** ([`LICENSE`](LICENSE)).
-- **Game-Anything** (HKUDS, MIT): `window.__GA__` v1 API 규약과 패키지 규율(ga.json, knowledge.json, 기준선 정책)의 참고. 게임 규칙·엔진·아트·음악은 이 저장소에서 독자적으로 작성했습니다.
+- **Game-Anything** (HKUDS, MIT): `window.__GA__` v1 API 규약과 패키지 규율(ga.json, knowledge.json, 기준선 정책), 접근성 지침(ga-accessibility)의 참고. 게임 규칙·엔진·아트·음악은 이 저장소에서 독자적으로 작성했습니다.
+- **Chrome TTS**: 브라우저 내장 Web Speech API(`speechSynthesis`)를 사용하며 추가 음원·라이브러리는 없습니다.
+- **특수교육 지원 설계**: 최소 촉진에서 최대 촉진으로 이어지는 단계별 힌트, 크롬 TTS, 글자 크기·고대비·차분한 화면 — [docs/special-education.md](docs/special-education.md).
 - 글꼴: Noto Serif KR · Noto Sans KR · Cormorant Garamond (SIL Open Font License 1.1, Google Fonts 경유).
 - 이미지·음원 에셋 없음: 하늘, 별, 입자, 음악, 효과음은 모두 실행 중 코드로 생성됩니다.

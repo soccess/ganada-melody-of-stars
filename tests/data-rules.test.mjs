@@ -153,29 +153,94 @@ describe('Rules: story', () => {
     expect(S0.order.length).toBe(14);
   });
 
-  test('hints: cost 150, limited to 3, reveal socket, voids silent bonus, keeps one star if clean', () => {
+  test('hints: 4-tier ladder weak→strong, 150 each, limit 4, reveals socket only at tier 4, voids silent bonus, keeps one star if clean', () => {
     const b = makeBridge();
     b.reset({ seed: 5, scenario: { mode: 'story', act: 2, wave: 1 } });
-    for (let i = 0; i < 3; i++) {
+    const base = b.state();
+    const correct = base.order.indexOf(base.active);
+    expect(base.hintLevel).toBe(0);
+    expect(base.hintsLeft).toBe(4);
+    for (let lvl = 1; lvl <= 4; lvl++) {
       const res = b.step('hint');
       expect(res.ok).toBe(true);
       const h = res.events.find((e) => e.kind === 'hint');
       const S = b.state();
-      expect(h.index).toBe(S.order.indexOf(S.active));
-      expect(S.hintIndex).toBe(h.index);
+      expect(h.level).toBe(lvl);
+      expect(h.maxLevel).toBe(4);
+      expect(h.reveal).toBe(lvl === 4);
+      expect(h.index).toBe(correct);
+      expect(S.hintLevel).toBe(lvl);
+      expect(S.hintsLeft).toBe(4 - lvl);
+      if (lvl < 4) expect(S.hintIndex).toBeNull();
+      else expect(S.hintIndex).toBe(correct);
+      const d = R.helpers.hintFor(S, lvl);
+      expect(d.level).toBe(lvl);
+      expect(d.reveal).toBe(lvl === 4);
+      expect(d.index).toBe(correct);
+      expect(d.seat).toBeGreaterThan(0);
+      expect(d.zone).toContain(correct);
     }
     expect(b.state().hintsLeft).toBe(0);
     expect(b.legalActions().some((a) => a.id === 'hint')).toBe(false);
     expect(b.step('hint').ok).toBe(false);
-    // placing the hinted tile clears hintIndex
-    const S = b.state();
-    b.step('place:' + S.order.indexOf(S.active));
+    // placing the hinted tile clears both the reveal and the ladder
+    b.step('place:' + correct);
     expect(b.state().hintIndex).toBeNull();
+    expect(b.state().hintLevel).toBe(0);
     let guard = 0;
     while (b.status() === 'playing' && guard++ < 50) solveCurrent(b);
     const fin = b.state();
-    expect(fin.verseStars[0]).toBe(1); // 0 mistakes but 3 hints → 1 star
+    expect(fin.verseStars[0]).toBe(1); // 0 mistakes but 4 hints → 1 star
+    expect(fin.result.hints).toBe(4);
     expect(fin.result.perfect).toBe(false);
+  });
+
+  test('hint descriptors: plain, double, compound and syllable keep their rule details', () => {
+    // Double consonant: base letter and canonical neighbours are reported.
+    const b = makeBridge();
+    b.reset({ seed: 12, scenario: { mode: 'practice', setId: 'cons-all', level: 'normal' } });
+    // Walk until a doubled consonant is active, then inspect its rule details.
+    let guard = 0;
+    while (b.status() === 'playing' && guard++ < 20) {
+      const cur = b.state();
+      const info = H.lookup(cur.active);
+      if (info && info.kind === 'double') {
+        const d = R.helpers.hintFor(cur, 2);
+        const idx = cur.order.indexOf(cur.active);
+        expect(d.from[0]).toBe(info.from[0]);
+        expect(d.prev).toBe(cur.order[idx - 1]);
+        expect(d.next).toBe(cur.order[idx + 1]);
+        expect(d.kind).toBe('double');
+        break;
+      }
+      b.step('place:' + cur.order.indexOf(cur.active));
+    }
+    // Compound vowel: origin vowels are preserved in the descriptor.
+    const v = makeBridge();
+    v.reset({ seed: 3, scenario: { mode: 'practice', setId: 'vowels-all', level: 'normal' } });
+    let vg = 0;
+    while (v.status() === 'playing' && vg++ < 30) {
+      const cur = v.state();
+      const info = H.lookup(cur.active);
+      if (info && info.kind === 'compound') {
+        const d = R.helpers.hintFor(cur, 2);
+        expect(d.from).toEqual(info.from);
+        expect(d.group).toBe('vowel');
+        expect(cur.hintIndex).toBeNull();
+        break;
+      }
+      v.step('place:' + cur.order.indexOf(cur.active));
+    }
+    // Zone hint: the contiguous run of empty sockets around the answer.
+    const z = makeBridge();
+    z.reset({ seed: 8, scenario: { mode: 'story', act: 1, wave: 2 } });
+    const zs = z.state();
+    const zIdx = zs.order.indexOf(zs.active);
+    const d3 = R.helpers.hintFor(zs, 3);
+    expect(d3.zone).toContain(zIdx);
+    for (const i of d3.zone) expect(zs.sockets[i].state).toBe('empty');
+    expect(d3.zoneSize).toBe(d3.zone.length);
+    expect(d3.zoneSize).toBeGreaterThanOrEqual(1);
   });
 
   test('a single hint keeps two stars and voids the silent bonus', () => {
@@ -226,15 +291,26 @@ describe('Rules: practice, daily, endless', () => {
     expect(counts.hard).toBe(2);
   });
 
-  test('practice allows unlimited hints and completes as a single verse', () => {
+  test('practice allows unlimited hints across letters, four tiers per letter', () => {
     const b = makeBridge();
     b.reset({ seed: 2, scenario: { mode: 'practice', setId: 'vowels-all', level: 'normal' } });
     expect(b.state().hintsLeft).toBe(-1);
-    for (let i = 0; i < 10; i++) expect(b.step('hint').ok).toBe(true);
+    for (let lvl = 1; lvl <= 4; lvl++) {
+      const res = b.step('hint');
+      expect(res.ok).toBe(true);
+      expect(res.events.find((e) => e.kind === 'hint').level).toBe(lvl);
+    }
+    expect(b.state().hintsLeft).toBe(-1);
+    expect(b.step('hint').ok).toBe(false); // ladder exhausted for this letter only
+    let extra = 0;
     let guard = 0;
-    while (b.status() === 'playing' && guard++ < 60) solveCurrent(b);
+    while (b.status() === 'playing' && guard++ < 80) {
+      if (b.step('hint').ok) extra++;
+      solveCurrent(b);
+    }
     expect(b.status()).toBe('won');
-    expect(b.state().result.hints).toBe(10);
+    expect(extra).toBeGreaterThan(0);
+    expect(b.state().result.hints).toBe(4 + extra);
   });
 
   test('daily: three fixed verses, deterministic by date, no hearts, 3 hints per verse', () => {

@@ -132,16 +132,20 @@ console.log('Scenario 1: story flow, result, unlock-free progression, persistenc
   check((await page.textContent('.pause-modal .m-title')) === '잠시 멈춤', 'locale switches back to Korean');
   await page.click('.pause-modal [data-pa="resume"]');
   await page.waitForTimeout(250);
-  // hint flow
+  // hint flow: the first press gives the gentle tier without revealing the seat
   const s0 = await state(page);
   await page.click('#btn-hint');
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(160);
   const s1 = await state(page);
-  check(s1.hints === s0.hints + 1 && s1.hintsLeft === 2, 'hint consumes one whisper');
+  check(s1.hints === s0.hints + 1 && s1.hintsLeft === 3, 'hint consumes one of four whispers');
+  check(s1.hintLevel === 1 && s1.hintIndex === null, 'first hint is gentle tier and hides the seat');
   check(s1.score === Math.max(0, s0.score - 150), 'hint costs 150 light');
-  check((await page.locator('.socket.hinted').count()) === 1, 'hinted socket highlighted');
-  const hintIdx = await page.evaluate(() => window.__GA__.state().hintIndex);
-  check(Number(await page.getAttribute('.socket.hinted', 'data-index')) === hintIdx, 'hint highlight is on correct socket');
+  check(await page.isVisible('#hint-panel'), 'hint panel visible');
+  check((await page.textContent('#hint-badge')).includes('1 / 4'), 'hint badge shows tier 1 / 4');
+  check((await page.locator('.socket.hinted').count()) === 0, 'gentle hint does not mark a socket');
+  check((await page.textContent('#hint-msg')).includes('홑닿소리'), 'tier 1 names the letter kind');
+  const ttsAfterHint = await page.evaluate(() => window.__garakTTS.last && window.__garakTTS.last.text);
+  check(!!ttsAfterHint && ttsAfterHint.includes('1단계'), 'Chrome TTS receives the hint text');
   // keyboard cursor + Enter
   const target = await page.evaluate(() => {
     const S = window.__GA__.state();
@@ -275,7 +279,7 @@ console.log('Scenario 4: daily mode (3 verses, share, save badge)');
     if (v < 2) {
       await page.waitForFunction((n) => window.__GA__.state().verseIndex === n, v + 1, { timeout: 3000 });
       s = await state(page);
-      check(s.placed === 0 && s.hintsLeft === 3, 'next daily verse starts clean with 3 whispers');
+      check(s.placed === 0 && s.hintsLeft === 4, 'next daily verse starts clean with 4 whispers');
     }
   }
   await page.waitForSelector('.modal .m-title', { timeout: 4000 });
@@ -335,7 +339,16 @@ console.log('Scenario 5: mobile layouts & no horizontal overflow');
   await p2.waitForTimeout(350);
   await p2.click('#btn-hint');
   await p2.waitForTimeout(150);
-  check((await p2.locator('.socket.hinted').count()) === 1, 'phone hint works');
+  check((await p2.locator('.socket.hinted').count()) === 0 && (await p2.evaluate(() => window.__GA__.state().hintLevel)) === 1, 'phone gentle hint hides the seat');
+  check(await p2.isVisible('#hint-panel'), 'phone hint panel visible');
+  await p2.waitForTimeout(120);
+  const hudSizes = await p2.evaluate(() =>
+    ['#btn-replay', '#btn-a11y-play', '#btn-hint'].map((s) => {
+      const r = document.querySelector(s).getBoundingClientRect();
+      return { s, w: r.width, h: r.height };
+    })
+  );
+  check(hudSizes.every((x) => Math.round(x.w) >= 44 && Math.round(x.h) >= 44), 'phone HUD buttons are >= 44px targets ' + hudSizes.map((x) => `${x.s}:${x.w.toFixed(2)}x${x.h.toFixed(2)}`).join(' '));
   const overflow2 = await p2.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(overflow2 <= 1, 'act1 phone: no horizontal overflow');
   const tapSizes = await p2.evaluate(() => {
@@ -362,8 +375,14 @@ console.log('Scenario 6: home locale toggle & how-to');
   await page.click('#btn-locale');
   await page.waitForTimeout(300);
   check((await page.textContent('.menu-card[data-go="story"] .menu-title')) === 'Story', 'home locale toggle switches to English');
+  check((await page.locator('.menu-card').count()) === 6, 'home menu has six cards including accessibility');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(overflow <= 1, 'home en: no horizontal overflow');
+  await page.click('.menu-card[data-go="a11y"]');
+  await page.waitForSelector('.a11y-modal');
+  check((await page.textContent('.a11y-modal .m-title')).includes('Accessibility'), 'accessibility settings open from the home card');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(450);
   await page.click('.menu-card[data-go="chart"]');
   await page.waitForSelector('.chart-modal');
   check((await page.textContent('.chart-modal .m-title')) === 'Order Codex', 'chart modal opens in English');
@@ -377,6 +396,197 @@ console.log('Scenario 6: home locale toggle & how-to');
   check(saved.settings.muted === true, 'mute toggle persists');
   check(errors.length === 0, 'no console errors in scenario 6' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log('Scenario 7: four-tier hint ladder, Chrome TTS, accessibility settings');
+{
+  const { ctx, page, errors } = await newPage({ width: 1440, height: 900 }, '?lang=ko&start=story:1:0&go=1&seed=7');
+  await page.waitForTimeout(350);
+  const S0 = await state(page);
+  const correct = await page.evaluate(() => {
+    const S = window.__GA__.state();
+    return S.order.indexOf(S.active);
+  });
+  check(await page.evaluate(() => !!(window.__garakTTS && window.__garakTTS.supported)), 'Chrome speechSynthesis narrator is supported');
+  const texts = [];
+  for (let lvl = 1; lvl <= 4; lvl++) {
+    await page.click('#btn-hint');
+    await page.waitForTimeout(160);
+    const s = await state(page);
+    texts.push((await page.textContent('#hint-msg')).trim());
+    check(s.hintLevel === lvl && s.hints === lvl && s.hintsLeft === 4 - lvl, `hint tier ${lvl} advances the ladder and spends one whisper`);
+    check(s.score === Math.max(0, S0.score - 150 * lvl), `hint tier ${lvl} costs 150 light`);
+    check((await page.textContent('#hint-badge')).includes(`${lvl} / 4`), `hint card badge shows ${lvl} / 4`);
+    check((await page.locator('.socket.hinted').count()) === (lvl === 4 ? 1 : 0), `tier ${lvl} ${lvl === 4 ? 'marks' : 'does not mark'} a socket`);
+    if (lvl === 4) check(Number(await page.getAttribute('.socket.hinted', 'data-index')) === correct && s.hintIndex === correct, 'tier 4 marks the correct socket');
+    else check(s.hintIndex === null, `tier ${lvl} keeps hintIndex hidden`);
+    if (lvl === 3) check((await page.locator('.socket.hint-zone').count()) >= 1, 'tier 3 highlights the empty-seat zone');
+    if (lvl < 3) check((await page.locator('.socket.hint-zone').count()) === 0, `tier ${lvl} does not highlight the zone`);
+    const spoken = await page.evaluate(() => window.__garakTTS.last && window.__garakTTS.last.text);
+    const tierLabel = (await page.textContent('#hint-tier')).trim();
+    check(!!spoken && spoken.includes(`${lvl}단계`) && spoken.includes(tierLabel), `Chrome TTS reads tier ${lvl} with its label`);
+  }
+  check(new Set(texts).size === 4, 'each hint tier gives different guidance');
+  check(texts[0].includes('홑닿소리') && texts[1].includes('번째') && texts[2].includes('빈자리') && texts[3].includes('정답 자리'), 'hints progress from kind → order → zone → answer');
+  check(await page.isDisabled('#btn-hint'), 'hint button disables after the fourth tier');
+  check((await page.getAttribute('#btn-hint', 'data-hint-level')) === '4', 'hint button exposes the tier level');
+  // replay last voice
+  const histBefore = await page.evaluate(() => window.__garakTTS.history.length);
+  await page.click('#btn-replay');
+  await page.waitForTimeout(140);
+  check((await page.evaluate(() => window.__garakTTS.history.length)) === histBefore + 1, 'replay button re-speaks the last guidance');
+  // place the correct tile: hint clears, new letter resets the ladder
+  await page.click(`.socket[data-index="${correct}"]`);
+  await page.waitForTimeout(280);
+  const afterPlace = await state(page);
+  check(afterPlace.placed === 1 && afterPlace.hintLevel === 0 && afterPlace.hintIndex === null, 'placing the star resets the hint ladder');
+  check(!(await page.locator('#hint-panel').evaluate((el) => el.classList.contains('show'))), 'hint panel hides after a correct placement');
+  check((await page.getAttribute('#btn-hint', 'data-hint-level')) === '0', 'next star starts again at tier 0');
+
+  // settings modal from the HUD
+  await page.click('#btn-a11y-play');
+  await page.waitForSelector('.a11y-modal');
+  await page.waitForTimeout(350);
+  check((await page.textContent('.a11y-modal .m-title')).includes('읽어주기'), 'accessibility modal opens from the HUD');
+  check((await page.locator('.a11y-steps li').count()) === 4, 'accessibility modal explains the four hint tiers');
+  const sizes = await page.evaluate(() => {
+    const sel = ['.a11y-switch', '.a11y-modal .seg-btn', '.a11y-select', '.a11y-modal [data-a11y="preview"]', '.a11y-modal .m-close'];
+    return sel.map((s) => {
+      const el = document.querySelector(s);
+      if (!el) return { s, ok: false };
+      const r = el.getBoundingClientRect();
+      return { s, ok: r.height >= 44 && r.width >= 44, w: Math.round(r.width), h: Math.round(r.height) };
+    });
+  });
+  check(sizes.every((x) => x.ok), 'accessibility controls meet 44px targets' + (sizes.every((x) => x.ok) ? '' : ': ' + JSON.stringify(sizes)));
+  await page.click('.a11y-modal [data-seg="size"][data-value="xlarge"]');
+  check((await page.evaluate(() => document.documentElement.dataset.textSize)) === 'xlarge', 'text size xlarge applies');
+  const descSize = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.a11y-modal .m-desc')).fontSize));
+  check(descSize >= 20, `text size visibly enlarges modal text (${Math.round(descSize)}px)`);
+  await page.click('.a11y-modal [data-a11y-toggle="contrast"]');
+  check((await page.evaluate(() => document.getElementById('app').dataset.contrast)) === 'high', 'high contrast applies');
+  const hcBg = await page.evaluate(() => getComputedStyle(document.querySelector('.a11y-modal')).backgroundColor);
+  check(hcBg === 'rgb(5, 6, 15)', `high contrast gives an opaque dark surface (${hcBg})`);
+  await page.click('.a11y-modal [data-a11y-toggle="calm"]');
+  check(await page.evaluate(() => document.documentElement.classList.contains('calm')), 'calm screen disables animations');
+  await page.click('.a11y-modal [data-seg="rate"][data-value="0.7"]');
+  await page.click('.a11y-modal [data-a11y-toggle="autoRead"]');
+  const hist2 = await page.evaluate(() => window.__garakTTS.history.length);
+  await page.click('.a11y-modal [data-a11y="preview"]');
+  await page.waitForTimeout(150);
+  const lastTts = await page.evaluate(() => window.__garakTTS.last);
+  check((await page.evaluate(() => window.__garakTTS.history.length)) === hist2 + 1, 'preview speaks through Chrome TTS');
+  check(lastTts.rate === 0.7, 'preview uses the chosen slower speech rate');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('garak.save.v1')).settings);
+  check(saved.textSize === 'xlarge' && saved.contrast === 'high' && saved.calm === true && saved.ttsRate === 0.7 && saved.autoRead === false, 'accessibility settings persist to localStorage');
+  const voiceCount = await page.locator('#a11y-voice option').count();
+  if (voiceCount > 1) {
+    const val = await page.locator('#a11y-voice option').nth(1).getAttribute('value');
+    await page.selectOption('#a11y-voice', val);
+    check((await page.evaluate(() => JSON.parse(localStorage.getItem('garak.save.v1')).settings.ttsVoice)) === val, 'voice choice persists');
+  } else {
+    check(voiceCount >= 1, 'voice picker lists the auto option');
+  }
+  await page.click('.a11y-modal .m-actions [data-close]');
+  await page.waitForTimeout(500);
+  check((await page.locator('.a11y-modal').count()) === 0, 'accessibility modal closes');
+  // pause menu round trip
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.pause-modal');
+  check((await page.locator('.pause-modal [data-toggle="tts"]').count()) === 1, 'pause menu has a read-aloud toggle');
+  await page.click('.pause-modal [data-toggle="a11y"]');
+  await page.waitForSelector('.a11y-modal');
+  check((await page.textContent('.a11y-modal .m-title')).includes('읽어주기'), 'pause menu opens accessibility settings');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.pause-modal', { timeout: 3000 });
+  check((await page.locator('.pause-modal').count()) === 1, 'closing accessibility settings returns to pause');
+  await page.click('.pause-modal [data-pa="resume"]');
+  await page.waitForTimeout(250);
+  // reload persists settings
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__GA_READY__ === true);
+  const afterReload = await page.evaluate(() => ({
+    size: document.documentElement.dataset.textSize,
+    contrast: document.getElementById('app').dataset.contrast,
+    calm: document.documentElement.classList.contains('calm'),
+    ttsRate: window.__garakTTS.rate,
+    autoRead: JSON.parse(localStorage.getItem('garak.save.v1')).settings.autoRead,
+  }));
+  check(afterReload.size === 'xlarge' && afterReload.contrast === 'high' && afterReload.calm === true && afterReload.ttsRate === 0.7 && afterReload.autoRead === false, 'accessibility settings survive a reload');
+  check(errors.length === 0, 'no console errors in scenario 7' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log('Scenario 8: English hints, compound visuals, phone large text & contrast');
+{
+  const { ctx, page, errors } = await newPage({ width: 1440, height: 900 }, '?lang=en&start=practice:vowels-all:normal&go=1&seed=5');
+  await page.waitForTimeout(300);
+  for (let k = 0; k < 30; k++) {
+    const info = await page.evaluate(() => {
+      const S = window.__GA__.state();
+      const i = S.order.indexOf(S.active);
+      return { kind: (window.HANGUL.lookup(S.active) || {}).kind, idx: i, st: window.__GA__.status() };
+    });
+    if (info.kind === 'compound' || info.st !== 'playing') break;
+    await page.click(`.socket[data-index="${info.idx}"]`);
+    await page.waitForTimeout(70);
+  }
+  const info = await page.evaluate(() => {
+    const S = window.__GA__.state();
+    return { ch: S.active, kind: (window.HANGUL.lookup(S.active) || {}).kind };
+  });
+  check(info.kind === 'compound', 'found a compound vowel to test on (' + info.ch + ')');
+  await page.click('#btn-hint');
+  await page.waitForTimeout(160);
+  await page.click('#btn-hint');
+  await page.waitForTimeout(160);
+  const msgEn = (await page.textContent('#hint-msg')).trim();
+  check(msgEn.includes('Blended vowel') && msgEn.includes('made from'), 'English tier 2 explains the compound vowel');
+  check((await page.textContent('#hint-tier')).trim() === 'Step-by-step hint', 'English tier label is localized');
+  check((await page.locator('.socket.hint-rel').count()) >= 1, 'tier 2 highlights the root vowels on the board');
+  const ttsEn = await page.evaluate(() => window.__garakTTS.last);
+  check(!!ttsEn && ttsEn.lang === 'en-US' && /Hint 2/.test(ttsEn.text), 'English hints are spoken with en-US');
+  await ctx.close();
+
+  const { ctx: c2, page: p2, errors: e2 } = await newPage({ width: 390, height: 844 }, '?lang=ko&start=story:1:0&go=1&seed=4');
+  await p2.click('#btn-a11y-play');
+  await p2.waitForSelector('.a11y-modal');
+  await p2.click('.a11y-modal [data-seg="size"][data-value="xlarge"]');
+  await p2.click('.a11y-modal [data-a11y-toggle="contrast"]');
+  await p2.click('.a11y-modal [data-a11y-toggle="calm"]');
+  await p2.waitForTimeout(220);
+  const modalFit = await p2.evaluate(() => {
+    const m = document.querySelector('.a11y-modal');
+    return { sw: m.scrollWidth, cw: m.clientWidth };
+  });
+  check(modalFit.sw <= modalFit.cw + 1, 'phone xlarge accessibility modal has no horizontal overflow');
+  await p2.click('.a11y-modal .m-actions [data-close]');
+  await p2.waitForTimeout(500);
+  await p2.click('#btn-hint');
+  await p2.waitForTimeout(450);
+  await p2.click('#btn-hint');
+  await p2.waitForTimeout(250);
+  const fit = await p2.evaluate(() => {
+    const panel = document.querySelector('#hint-panel');
+    const r = panel.getBoundingClientRect();
+    return {
+      left: r.left,
+      right: r.right,
+      w: window.innerWidth,
+      level: panel.dataset.level,
+      cls: panel.className,
+      fs: parseFloat(getComputedStyle(document.querySelector('#hint-msg')).fontSize),
+      ow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  check(fit.cls.includes('show') && fit.level === '2', 'phone hint panel shows tier 2');
+  check(fit.left >= -1 && fit.right <= fit.w + 1, 'phone hint panel stays inside the viewport');
+  check(fit.fs >= 22, `phone hint text scales up (${Math.round(fit.fs)}px)`);
+  check(fit.ow <= 1, 'phone xlarge play screen has no horizontal overflow');
+  check(e2.length === 0, 'no console errors in scenario 8' + (e2.length ? ': ' + e2.join(' | ') : ''));
+  await c2.close();
 }
 
 async function pageToday() {

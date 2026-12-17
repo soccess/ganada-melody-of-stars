@@ -94,6 +94,15 @@
         </span>
         <span class="menu-badge"></span>
       </button>
+      <button class="menu-card" type="button" data-go="a11y">
+        <span class="menu-icon" data-icon="ear"></span>
+        <span class="menu-text">
+          <span class="menu-title" data-i18n="menu.a11y.title"></span>
+          <span class="menu-desc" data-i18n="menu.a11y.desc"></span>
+          <span class="menu-cta"><span data-i18n="menu.a11y.cta"></span><i class="arrow" data-icon="arrow"></i></span>
+        </span>
+        <span class="menu-badge"></span>
+      </button>
     </nav>
 
     <footer class="home-foot">
@@ -180,10 +189,12 @@
         <div class="hud-stat hearts" id="hud-hearts" hidden></div>
       </div>
       <div class="hud-right">
-        <button id="btn-hint" class="pill-btn" type="button">
+        <button id="btn-replay" class="icon-btn hud-icon-btn" type="button" data-i18n-aria="aria.replay" data-i18n-title="aria.replay"><span data-icon="replay"></span></button>
+        <button id="btn-a11y-play" class="icon-btn hud-icon-btn" type="button" data-i18n-aria="aria.a11y" data-i18n-title="aria.a11y"><span data-icon="a11y"></span></button>
+        <button id="btn-hint" class="pill-btn" type="button" data-i18n-title="aria.hint">
           <span class="pill-icon" data-icon="hint"></span>
           <span class="pill-label" data-i18n="actions.hint"></span>
-          <b id="hud-hints">3</b>
+          <b id="hud-hints">4</b>
         </button>
       </div>
       <div class="hud-progress"><i id="hud-progress-fill"></i></div>
@@ -197,6 +208,14 @@
     </main>
 
     <div id="coach" class="coach" role="status" aria-live="polite"></div>
+    <div id="hint-panel" class="hint-panel" role="status" aria-live="polite" aria-atomic="true">
+      <div class="hint-head">
+        <span class="hint-badge" id="hint-badge"></span>
+        <span class="hint-tier" id="hint-tier"></span>
+        <span class="hint-dots" id="hint-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </div>
+      <p class="hint-msg" id="hint-msg"></p>
+    </div>
 
     <footer id="hand">
       <div class="hand-side left">
@@ -235,6 +254,7 @@
 <script src="../engine/garak-sky.js"></script>
 <script src="../engine/garak-audio.js"></script>
 <script src="../engine/garak-pointer.js"></script>
+<script src="../engine/garak-tts.js"></script>
 <script src="../engine/garak-ga-bridge.js"></script>
 <script src="data/hangul.js"></script>
 <script src="i18n/bundle.js"></script>
