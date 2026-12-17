@@ -2,30 +2,34 @@
   "id": "ganada-melody-of-stars",
   "title": "가나다: 별의 가락",
   "subtitle": "GANADA: Melody of the Stars",
-  "version": "1.1.0",
-  "tagline": "흩어진 한글 자모 마흔 개를 별자리로 되돌리는 소리의 퍼즐. 닿소리와 홀소리, 쌍자음과 겹모음의 순서를 별을 놓으며 몸으로 익힌다. 특수교육대상 학생을 위해 크롬 TTS 읽어주기와 약한 힌트에서 정답 자리까지 이어지는 네 단계 힌트, 고대비·글자 크기·차분한 화면을 갖췄다.",
-  "domain": "한글 자모의 정식 순서: 닿소리(자음) 19자, 홀소리(모음) 21자, 쌍자음의 위치, 겹모음의 위치, 음절 가~하 14자",
-  "knowledgeGoal": "이웃한 씨앗 별 사이의 빈자리를 한글 자모의 정식 순서(닿소리 ㄱ→ㅎ, 홀소리 ㅏ→ㅣ, 쌍소리는 홑소리 바로 뒤, 겹모음은 뿌리 홑모음 곁)에 맞게 채운다.",
+  "version": "1.2.0",
+  "tagline": "흩어진 한글 자모 마흔 개를 별자리로 되돌리는 소리의 퍼즐. 닿소리와 홀소리, 쌍자음과 겹모음의 순서를 별을 놓으며 몸으로 익힌다. 기초단계 '별길 따라쓰기'에서는 마흔 자모의 필순대로 손가락으로 별길을 그어 별자리를 깨우고, 획마다 오음계 가락이 울린다. 특수교육대상 학생을 위해 크롬 TTS 읽어주기, 약한 힌트에서 정답 자리까지 이어지는 네 단계 힌트, 따라쓰기의 별의 속삭임·시범 보기, 고대비·글자 크기·차분한 화면을 갖췄다.",
+  "domain": "한글 자모의 정식 순서(닿소리 19자, 홀소리 21자, 쌍자음의 위치, 겹모음의 위치, 음절 가~하 14자)와 자모 40자의 필순(교과서 손글씨 쓰는 순서와 방향)",
+  "knowledgeGoal": "이웃한 씨앗 별 사이의 빈자리를 한글 자모의 정식 순서(닿소리 ㄱ→ㅎ, 홀소리 ㅏ→ㅣ, 쌍소리는 홑소리 바로 뒤, 겹모음은 뿌리 홑모음 곁)에 맞게 채운다. 별길 따라쓰기에서는 시작 별에서 손가락을 대고 각 자모를 필순(위→아래, 왼→오른쪽, 꺾어 쓰는 한 획, ㅇ은 위에서 시계 반대 방향, 쌍자음·겹모음은 왼쪽 다음 오른쪽)대로 따라 그어 별자리를 완성한다.",
   "genre": "puzzle",
-  "minutes": 12,
+  "minutes": 15,
   "entry": "game/index.html",
   "viewport": {
     "width": 1440,
     "height": 900
   },
-  "platforms": ["desktop", "phone"],
+  "platforms": ["desktop", "tablet", "phone"],
   "orientation": "any",
   "i18n": {
     "locales": ["ko", "en"],
     "default": "ko",
     "dir": "game/i18n",
     "viewports": {
-      "phone": { "width": 390, "height": 844, "dpr": 3 }
+      "phone": { "width": 390, "height": 844, "dpr": 3 },
+      "tablet": { "width": 820, "height": 1180, "dpr": 2 },
+      "tabletLandscape": { "width": 1024, "height": 768, "dpr": 2 }
     }
   },
   "baselines": {
     "informed": "agents/informed.mjs",
-    "random": "agents/random.mjs"
+    "random": "agents/random.mjs",
+    "traceInformed": "agents/trace-informed.mjs",
+    "traceRandom": "agents/trace-random.mjs"
   },
   "env": {
     "version": 1,
@@ -49,7 +53,16 @@
         "total": { "type": "integer", "minimum": 0 },
         "verseIndex": { "type": "integer", "minimum": 0 },
         "verseTotal": { "type": "integer", "minimum": 0 },
-        "phase": { "type": "string" }
+        "phase": { "type": "string" },
+        "traceCourse": { "type": "string" },
+        "traceCh": { "type": "string" },
+        "traceStroke": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "traceStrokes": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "traceProgress": { "type": "number", "minimum": 0, "maximum": 1 },
+        "traceTracing": { "type": "boolean" },
+        "traceAssists": { "type": "integer", "minimum": 0 },
+        "traceTips": { "type": "integer", "minimum": 0 },
+        "tracePhase": { "type": "string" }
       }
     },
     "actionSpace": {
@@ -62,13 +75,28 @@
         }
       },
       "hint": {},
-      "wait": {}
+      "wait": {},
+      "trace": {
+        "params": {
+          "type": "object",
+          "properties": {
+            "event": { "type": "string", "enum": ["down", "move", "up"] },
+            "x": { "type": "number", "minimum": 0, "maximum": 100 },
+            "y": { "type": "number", "minimum": 0, "maximum": 100 }
+          },
+          "required": ["event", "x", "y"]
+        }
+      },
+      "demo": {},
+      "retry": {},
+      "tip": {}
     },
     "seats": { "mode": "turn", "ids": ["player"] },
     "tasks": {
       "difficulties": [1, 2, 3, 4],
       "defaultDifficulty": 1,
       "scenarios": ["mixed", "story", "practice", "daily", "endless"],
+      "traceScenarios": ["course", "mixed"],
       "splits": {
         "train": { "from": 100000, "to": 199999 },
         "heldout": { "from": 400000, "to": 499999 },
@@ -81,6 +109,15 @@
         "description": "자모의 정식 순서를 떠올려 이웃의 소리(양옆에 놓인 별)를 단서로 빈자리를 채운다. 막히면 ? 힌트가 1단계(종류·규칙) → 2단계(어원·앞뒤 차례) → 3단계(이웃·빈자리 범위) → 4단계(정답 자리)로 최소 촉진에서 최대 촉진까지 안내한다.",
         "eval": { "split": "heldout", "metrics": ["success", "score"] },
         "leakCheck": "보이는 자리·손에 든 글자·합법 행동은 그대로 두고, 아직 나오지 않은 글자의 순서와 난수만 바꾼 두 변형에서 관찰이 같은지 확인한다."
+      },
+      {
+        "id": "hangul-jamo-stroke-order-tracing",
+        "description": "자모 40자의 필순을 떠올려 시작 별에서 점선 별길을 손가락으로 따라 그린다. 획을 필순대로, 시작 별에서, 별길 안쪽으로 그을수록 정확도와 별이 올라가고(3·2·1별), 막히면 '별의 속삭임'(획 이름·방향 안내)과 '시범 보기'(한 획을 혜성으로 그어 보여 주는 발판, 별 2개 상한)가 돕는다.",
+        "eval": { "split": "heldout", "metrics": ["success", "stars", "accuracy"] },
+        "leakCheck": "따라쓰기는 모든 획의 별길을 화면에 보여 주므로 숨은 미래 정보가 없다. 난수와 쓰이지 않는 표식만 바꾼 두 변형(counterfactual)에서 관찰·합법 행동이 같은지 확인하고, informed와 legal-random 기준선을 scripts/benchmark-trace.mjs로 비교한다.",
+        "bridge": "window.__GA_TRACE__ (v1)",
+        "rules": "game/trace-rules.js",
+        "knowledge": ["K6"]
       }
     ]
   }

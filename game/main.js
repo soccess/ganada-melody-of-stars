@@ -81,11 +81,14 @@
       textSize: 'normal',
       contrast: 'normal',
       calm: false,
+      traceGuide: true,
     },
     story: {},
     bestEndless: 0,
     bestEndlessVerses: 0,
     daily: {},
+    // 별길 따라쓰기 — per-jamo best stars/points (40 jamo)
+    trace: { glyphs: {}, plays: 0, bestStreak: 0 },
     seenHowto: false,
     stats: { plays: 0, mistakes: 0, hints: 0 },
   };
@@ -97,6 +100,22 @@
     out.daily = raw.daily && typeof raw.daily === 'object' ? raw.daily : {};
     out.bestEndless = Number(raw.bestEndless) || 0;
     out.bestEndlessVerses = Number(raw.bestEndlessVerses) || 0;
+    if (raw.trace && typeof raw.trace === 'object') {
+      out.trace.plays = Number(raw.trace.plays) || 0;
+      out.trace.bestStreak = Number(raw.trace.bestStreak) || 0;
+      const glyphsIn = raw.trace.glyphs && typeof raw.trace.glyphs === 'object' ? raw.trace.glyphs : {};
+      const J = root.JAMO_STROKES;
+      for (const ch of Object.keys(glyphsIn)) {
+        if (J && !J.glyph(ch)) continue;
+        const g = glyphsIn[ch] || {};
+        out.trace.glyphs[ch] = {
+          stars: clamp(Math.round(Number(g.stars) || 0), 0, 3),
+          best: Math.max(0, Math.round(Number(g.best) || 0)),
+          bestAcc: clamp(Number(g.bestAcc) || 0, 0, 1),
+          plays: Math.max(0, Math.round(Number(g.plays) || 0)),
+        };
+      }
+    }
     out.seenHowto = !!raw.seenHowto;
     out.stats = Object.assign(out.stats, raw.stats || {});
     return out;
@@ -494,6 +513,7 @@
       if (S) return { theme: themeForSet(S.setId), level: levelForState(S) };
       return { theme: currentTheme, level: 1 };
     }
+    if (view.screen === 'trace') return { theme: traceView.theme(), level: 1 };
     if (view.screen === 'story') return { theme: 'aurora', level: 1 };
     if (view.screen === 'practice') return { theme: themeForSet(view.practice.setId), level: 1 };
     return { theme: 'dawn', level: 1 };
@@ -639,6 +659,15 @@
     if (pc) pc.textContent = t('menu.practice.cta');
     const cc = $('#home-chart-cta');
     if (cc) cc.textContent = t('menu.chart.cta');
+    const ts = traceView.summary();
+    const tc = $('#home-trace-cta');
+    if (tc) tc.textContent = t(ts.done > 0 ? 'menu.trace.continue' : 'menu.trace.cta');
+    const tb = $('#home-trace-badge');
+    if (tb) {
+      if (ts.done >= ts.total) tb.innerHTML = `${ICONS.check} ${esc(t('menu.trace.allDone'))}`;
+      else if (ts.done > 0) tb.innerHTML = `${ICONS.star} ${ts.stars}/${ts.max}`;
+      else tb.innerHTML = '';
+    }
     const ll = $('#btn-locale-label');
     if (ll) ll.textContent = i18n.locale === 'ko' ? '한국어' : 'English';
     const fv = $('#foot-engine-version');
@@ -659,6 +688,9 @@
     } else if (go === 'practice') {
       audio.click();
       showScreen('practice');
+    } else if (go === 'trace') {
+      audio.click();
+      showScreen('trace');
     } else if (go === 'chart') {
       audio.click();
       showChartModal();
@@ -671,11 +703,12 @@
   // ---------------------------------------------------------------------------
   // Screen switching
   // ---------------------------------------------------------------------------
-  function showScreen(name) {
+  function showScreen(name, arg) {
     if (view.screen === 'play' && name !== 'play') {
       tts.cancel();
       clearHint();
     }
+    if (view.screen === 'trace' && name !== 'trace') traceView.leave();
     if (name !== 'play') {
       if (view.resultTimer) {
         clearTimeout(view.resultTimer);
@@ -714,6 +747,10 @@
       view.mode = 'practice';
       app.dataset.mode = 'practice';
       renderPractice();
+    } else if (name === 'trace') {
+      view.mode = 'trace';
+      app.dataset.mode = 'trace';
+      traceView.enter(arg);
     }
     syncAudio();
   }
@@ -2362,6 +2399,7 @@
       }
     }
     const ms = view.modalState;
+    if (view.screen === 'trace' && traceView) traceView.onLocale();
     if (view.modal) {
       closeModal(true, true);
       if (ms) reopenModalState(ms);
@@ -2381,11 +2419,60 @@
   }
 
   // ---------------------------------------------------------------------------
+  // 별길 따라쓰기 — star-path tracing view (Game-Anything capability #2)
+  // ---------------------------------------------------------------------------
+  const traceView = (function () {
+    const View = root.GarakTraceView;
+    if (!View) return null;
+    const v = View.create({
+      t,
+      locale: () => i18n.locale,
+      fmt: (n) => formatNumber(n),
+      audio,
+      save,
+      persist: () => persist(),
+      unlockAudio,
+      speakNow(text, opts) {
+        if (!tts || tts.enabled === false || !tts.supported) return false;
+        return speakText(text, Object.assign({ interrupt: true }, opts || {}));
+      },
+      announce: (text) => announceModal(text),
+      replaySpeech: () => replayLast(),
+      ttsOn: () => !!(tts && tts.enabled !== false && tts.supported),
+      speechOf: (ch) => speechOf(ch),
+      particles,
+      fxColors: () => (THEMES[currentTheme] && THEMES[currentTheme].fx) || THEMES.dawn.fx,
+      getCalm: () => CALM || effectiveCalm(),
+      isHC: () => app.dataset.contrast === 'high',
+      syncAudio: () => syncAudio(),
+      goHome: () => showScreen('home'),
+      openA11y: () => showA11yModal(false),
+      cycleLocale: () => setLocale(i18n.locale === 'ko' ? 'en' : 'ko'),
+      toggleSound: () => toggleMute(),
+      toast: (msg, ms) => toast(msg, ms),
+      modalOpen: () => !!view.modal,
+      cancelSpeech: () => {
+        if (tts) tts.cancel();
+      },
+    });
+    if (v) {
+      engine.add({
+        update(dt) {
+          v.frame(dt);
+        },
+        render() {},
+      });
+    }
+    return v;
+  })();
+
+  // ---------------------------------------------------------------------------
   // Input wiring
   // ---------------------------------------------------------------------------
   function onKeyDown(ev) {
     if (ev.defaultPrevented) return;
     const key = ev.key;
+    if (view.screen === 'trace' && traceView && traceView.onKey(ev)) return;
     if (key === 'Escape') {
       if (view.modal) {
         closeTopModal();
@@ -2524,6 +2611,19 @@
       else if (parts[0] === 'practice') desc = { mode: 'practice', setId: parts[1] || 'cons-plain', level: parts[2] || 'normal' };
       else if (parts[0] === 'daily') desc = { mode: 'daily', date: parts[1] || todayKey() };
       else if (parts[0] === 'endless') desc = { mode: 'endless' };
+      if (parts[0] === 'trace') {
+        // ?start=trace | trace:<course>[:<index>] | trace:<jamo>
+        const J = root.JAMO_STROKES;
+        const a = parts[1] ? decodeURIComponent(parts[1]) : '';
+        const descT = {};
+        if (J && a && J.glyph(a)) descT.ch = a;
+        else if (a) {
+          descT.course = a;
+          if (parts[2] != null && parts[2] !== '') descT.index = Number(parts[2]);
+        }
+        showScreen('trace', descT);
+        return true;
+      }
       if (desc) {
         startRound(desc, {
           intro: params.get('intro') !== '0' && !params.has('go'),
@@ -2533,6 +2633,19 @@
       }
     }
     const scr = params.get('screen');
+    if (scr === 'trace') {
+      const descT = {};
+      const J = root.JAMO_STROKES;
+      const qch = params.get('ch');
+      const qcourse = params.get('course');
+      if (qch && J && J.glyph(qch)) descT.ch = qch;
+      else if (qcourse) {
+        descT.course = qcourse;
+        if (params.has('index')) descT.index = Number(params.get('index'));
+      }
+      showScreen('trace', descT);
+      return true;
+    }
     if (scr === 'story' || scr === 'practice') {
       showScreen(scr);
       return true;
@@ -2547,6 +2660,7 @@
     i18n.apply(document);
     document.title = t('meta.title');
     bindStatic();
+    if (traceView) traceView.init();
     renderHome();
     renderPractice();
     if (!applyQuery()) {

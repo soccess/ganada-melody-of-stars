@@ -8,7 +8,10 @@
     "build:i18n": "bun scripts/build-i18n.mjs",
     "test": "bun test tests/",
     "serve": "bun scripts/serve.mjs",
-    "shots": "bun scripts/shots.mjs"
+    "shots": "bun scripts/shots.mjs",
+    "shots:trace": "bun scripts/shots-trace.mjs",
+    "benchmark": "bun scripts/benchmark.mjs",
+    "benchmark:trace": "bun scripts/benchmark-trace.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.49.0"

@@ -375,7 +375,7 @@ console.log('Scenario 6: home locale toggle & how-to');
   await page.click('#btn-locale');
   await page.waitForTimeout(300);
   check((await page.textContent('.menu-card[data-go="story"] .menu-title')) === 'Story', 'home locale toggle switches to English');
-  check((await page.locator('.menu-card').count()) === 6, 'home menu has six cards including accessibility');
+  check((await page.locator('.menu-card').count()) === 7, 'home menu has seven cards including tracing and accessibility');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(overflow <= 1, 'home en: no horizontal overflow');
   await page.click('.menu-card[data-go="a11y"]');
@@ -593,6 +593,382 @@ async function pageToday() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+// ---------------------------------------------------------------------------
+// 별길 따라쓰기 — tracing helpers and scenarios
+// ---------------------------------------------------------------------------
+async function newTouchPage(viewport, query) {
+  const ctx = await browser.newContext({ viewport, locale: 'ko-KR', hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base + query, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__GA_READY__ === true, null, { timeout: 15000 });
+  await page.waitForTimeout(400);
+  return { ctx, page, errors };
+}
+const traceState = (page) => page.evaluate(() => window.__GA_TRACE__.state());
+async function tracePoints(page, si, N = 18) {
+  return page.evaluate(
+    ({ si, N }) => {
+      const S = window.__GA_TRACE__.state();
+      const c = window.TRACE_RULES.helpers.strokeCache(S.ch)[si];
+      const L = window.__TRACE_VIEW__.layout();
+      const out = [];
+      for (let k = 0; k <= N; k++) {
+        const s = c.samples[Math.round((k / N) * c.N)];
+        out.push({ x: L.ox + s.x * L.s, y: L.oy + s.y * L.s });
+      }
+      return out;
+    },
+    { si, N }
+  );
+}
+async function mouseTraceStroke(page, si, N = 16) {
+  const pts = await tracePoints(page, si, N);
+  await page.mouse.move(pts[0].x, pts[0].y);
+  await page.mouse.down();
+  for (let k = 1; k < pts.length; k++) await page.mouse.move(pts[k].x, pts[k].y);
+  await page.mouse.up();
+  await page.waitForTimeout(50);
+}
+async function mouseTraceGlyph(page, N = 12, guardMax = 12) {
+  for (let g = 0; g < guardMax; g++) {
+    const S = await traceState(page);
+    if (S.finished) break;
+    await mouseTraceStroke(page, S.stroke, N);
+  }
+  await page.waitForTimeout(200);
+}
+async function touchStroke(cdp, pts, extra) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pts[0].x, y: pts[0].y, id: 1 }] });
+  const at = extra ? Math.floor(pts.length / 3) : -1;
+  for (let k = 1; k < pts.length; k++) {
+    const tp = [{ x: pts[k].x, y: pts[k].y, id: 1 }];
+    if (extra && k >= at && k < at + 4) tp.push({ x: extra.x, y: extra.y, id: 2 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+// ---------------------------------------------------------------------------
+console.log('Scenario 9: 별길 따라쓰기 — tracing basics (desktop, mouse, save, demo, keys)');
+{
+  const { ctx, page, errors } = await newPage({ width: 1440, height: 900 }, '?lang=ko');
+  const cardTitle = await page.textContent('.menu-card[data-go="trace"] .menu-title');
+  check(cardTitle === '별길 따라쓰기', 'home shows the tracing card in Korean');
+  check((await page.textContent('#home-trace-cta')) === '따라쓰기 시작', 'home tracing card shows its start CTA');
+  await page.click('.menu-card[data-go="trace"]');
+  await page.waitForTimeout(700);
+  check((await page.evaluate(() => document.getElementById('app').dataset.screen)) === 'trace', 'tracing card opens the trace screen');
+  check((await page.evaluate(() => document.getElementById('app').dataset.mode)) === 'trace', 'app mode is trace');
+  check((await page.evaluate(() => document.getElementById('app').dataset.theme)) === 'jade', 'trace screen adopts the course theme (jade vowels)');
+  check(await page.isVisible('#trace-canvas'), 'tracing canvas is visible');
+  check((await traceState(page)).ch === 'ㅏ', 'tracing opens on the first uncompleted vowel ㅏ');
+  check((await page.locator('#trace-course-tabs [data-course]').count()) === 4, 'four tracing courses are listed');
+  check((await page.locator('#trace-letters [data-ch]').count()) === 10, 'vowel-first course lists ten plain vowels');
+  check((await page.locator('#trace-steps .t-step').count()) === 2 && (await page.locator('#trace-steps .t-step.now').count()) === 1, 'stroke order lists 2 strokes with the first current');
+  check((await page.textContent('#trace-tip')).includes('긴 세로획'), 'star whisper shows the ㅏ stroke tip');
+  check((await page.evaluate(() => getComputedStyle(document.getElementById('trace-canvas')).touchAction)) === 'none', 'canvas disables browser touch gestures (touch-action: none)');
+  const us = await page.evaluate(() => getComputedStyle(document.getElementById('trace-canvas')).userSelect || getComputedStyle(document.getElementById('trace-canvas')).webkitUserSelect);
+  check(us === 'none', 'canvas disables text selection while dragging');
+  const sizes = await page.evaluate(() => {
+    const sels = ['#btn-trace-back', '#btn-trace-locale', '#btn-trace-a11y', '#btn-trace-sound', '#btn-trace-prev', '#btn-trace-again', '#btn-trace-whisper', '#btn-trace-demo', '#btn-trace-next', '#trace-letters .t-letter', '#trace-course-tabs .t-tab', '#btn-trace-guide'];
+    return sels.map((s) => {
+      const el = document.querySelector(s);
+      const r = el ? el.getBoundingClientRect() : { width: 0, height: 0 };
+      return { s, w: Math.round(r.width), h: Math.round(r.height) };
+    });
+  });
+  const smallTargets = sizes.filter((x) => x.w < 44 || x.h < 44);
+  check(smallTargets.length === 0, 'all tracing controls meet 44px touch targets' + (smallTargets.length ? ': ' + JSON.stringify(smallTargets) : ''));
+  const cv = await page.evaluate(() => {
+    const r = document.getElementById('trace-canvas').getBoundingClientRect();
+    return { w: r.width, h: r.height };
+  });
+  check(cv.w > 420 && cv.h > 420, `tracing stage canvas has room to draw (${Math.round(cv.w)}×${Math.round(cv.h)})`);
+
+  const wrong = await page.evaluate(() => {
+    const L = window.__TRACE_VIEW__.layout();
+    return { x: L.ox + 80 * L.s, y: L.oy + 80 * L.s };
+  });
+  await page.mouse.click(wrong.x, wrong.y);
+  await page.waitForTimeout(250);
+  check((await traceState(page)).nudges === 1 && (await traceState(page)).tracing === false, 'touching away from the start star nudges without tracing');
+  check((await page.textContent('#trace-coach')).includes('반짝이는 별'), 'coach tells the child to start on the glowing star');
+
+  await mouseTraceStroke(page, 0, 18);
+  let S = await traceState(page);
+  check(S.completed.length === 1 && S.stroke === 1 && S.tracing === false, 'mouse drag along stroke 1 completes it and advances to stroke 2');
+  check((await page.locator('#trace-steps .t-step.done').count()) === 1 && (await page.textContent('#trace-steps .t-step.now')).includes('가로획'), 'stroke order marks stroke 1 done and stroke 2 current');
+  check((await page.textContent('#trace-progress-chip')).includes('2 / 2'), 'progress chip advances to stroke 2 of 2');
+  check(await page.evaluate(() => !!(window.__garakTTS && window.__garakTTS.last)), 'tracing shares the Chrome TTS narrator');
+  await mouseTraceStroke(page, 1, 18);
+  await page.waitForTimeout(650);
+  S = await traceState(page);
+  check(S.finished === true && S.stars === 3 && S.accuracy > 0.95 && S.assists === 0, 'clean two-stroke trace wins 3 stars with no assist');
+  check(await page.isVisible('#trace-done'), 'done card appears after the glyph completes');
+  check((await page.locator('#trace-done .td-star.on').count()) === 3, 'done card fills three stars');
+  check((await page.textContent('#trace-done .td-title')).includes('ㅏ 별자리'), 'done card names the finished constellation');
+  const doneText = await page.textContent('#trace-done');
+  check(doneText.includes('정확도 100%') && doneText.includes('별빛 +1,300'), 'done card shows accuracy and starlight points');
+  const savedTrace = await page.evaluate(() => JSON.parse(localStorage.getItem('garak.save.v1')).trace);
+  check(!!(savedTrace.glyphs['ㅏ'] && savedTrace.glyphs['ㅏ'].stars === 3), 'tracing best stars persist in garak.save.v1');
+  check((await page.textContent('#trace-total-stars')) === '3', 'total tracing stars update in the header');
+  check((await page.locator('#trace-letters .t-letter.active .ls.on').count()) === 3, 'rail tile shows three lit stars for ㅏ');
+  check((await page.textContent('#trace-course-tabs .t-tab.active')).includes('3/30'), 'course tab shows stars collected for the course');
+  check(await page.evaluate(() => !!(window.__garakTTS.last && /세 개/.test(window.__garakTTS.last.text))), 'Chrome TTS announces the three-star finish');
+
+  await page.click('#trace-done [data-done="next"]');
+  await page.waitForTimeout(350);
+  check((await traceState(page)).ch === 'ㅑ' && (await page.isHidden('#trace-done')), 'next-letter button loads ㅑ and hides the done card');
+  check((await page.locator('#trace-steps .t-step').count()) === 3, 'ㅑ lists three strokes');
+
+  await page.click('#btn-trace-demo');
+  await page.waitForTimeout(200);
+  check((await page.evaluate(() => !!window.__TRACE_VIEW__.state().demo)) === true, 'Show me starts the model stroke animation');
+  await page.waitForFunction(() => window.__GA_TRACE__.state().completed.length >= 1, null, { timeout: 6000 });
+  await page.waitForTimeout(150);
+  S = await traceState(page);
+  check(S.assists === 1 && S.stroke === 1 && S.finished === false, 'model stroke completes stroke 1 and records one scaffold assist');
+  await mouseTraceGlyph(page, 14);
+  await page.waitForTimeout(650);
+  S = await traceState(page);
+  check(S.finished === true && S.assists === 1 && S.stars === 2, 'model stroke caps the finished glyph at two stars');
+  check((await page.textContent('#trace-done')).includes('시범 보기 도움'), 'done card discloses that a model stroke helped');
+  const savedAfter = await page.evaluate(() => JSON.parse(localStorage.getItem('garak.save.v1')).trace);
+  check(savedAfter.glyphs['ㅑ'] && savedAfter.glyphs['ㅑ'].stars === 2 && savedAfter.plays === 2, 'save records 2 stars and two traced glyphs');
+
+  await page.click('#trace-done [data-done="again"]');
+  await page.waitForTimeout(300);
+  S = await traceState(page);
+  check(S.finished === false && S.stroke === 0 && S.assists === 0 && S.completed.length === 0, 'redo resets the glyph episode (stars/assists clear until rewritten)');
+  check(await page.isHidden('#trace-done'), 'done card hides after redo');
+  check((await page.locator('#trace-letters .t-letter.active .ls.on').count()) === 2, 'redo keeps the saved best stars on the rail');
+
+  await page.click('#btn-trace-whisper');
+  await page.waitForTimeout(250);
+  check((await traceState(page)).tipsUsed === 1, 'star whisper counts the tip request');
+  check((await page.textContent('#trace-coach')).includes('긴 세로획을 먼저'), 'star whisper shows the stroke-order guidance');
+  check(await page.evaluate(() => !!(window.__garakTTS.last && window.__garakTTS.last.text.includes('별의 속삭임'))), 'star whisper is spoken through Chrome TTS');
+
+  await page.click('#btn-trace-guide');
+  await page.waitForTimeout(200);
+  check((await page.getAttribute('#btn-trace-guide', 'aria-checked')) === 'false', 'guide switch turns off the dashed star path');
+  check((await page.evaluate(() => JSON.parse(localStorage.getItem('garak.save.v1')).settings.traceGuide)) === false, 'guide path preference persists');
+  check((await page.getAttribute('#trace-canvas', 'aria-label')).includes('ㅑ'), 'canvas exposes a spoken description for assistive tech');
+  await page.click('#btn-trace-guide');
+  await page.waitForTimeout(120);
+  check((await page.getAttribute('#btn-trace-guide', 'aria-checked')) === 'true', 'guide switch turns the star path back on');
+
+  await page.focus('#trace-canvas');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(150);
+  check(await page.evaluate(() => !!window.__TRACE_VIEW__.state().demo), 'Space on the focused canvas starts the model stroke');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  check(await page.evaluate(() => !window.__TRACE_VIEW__.state().demo && window.__GA_TRACE__.status() === 'playing' && document.getElementById('app').dataset.screen === 'trace'), 'Escape cancels a model stroke without leaving the screen');
+  const tipsBefore = (await traceState(page)).tipsUsed;
+  await page.keyboard.press('h');
+  await page.waitForTimeout(150);
+  check((await traceState(page)).tipsUsed === tipsBefore + 1, 'H key triggers the star whisper');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(250);
+  check((await traceState(page)).ch === 'ㅓ', 'ArrowRight moves to the next letter (ㅓ)');
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(250);
+  check((await traceState(page)).ch === 'ㅑ', 'ArrowLeft moves back to ㅑ');
+  await page.keyboard.press('m');
+  await page.waitForTimeout(150);
+  check((await page.evaluate(() => JSON.parse(localStorage.getItem('garak.save.v1')).settings.muted)) === true, 'M toggles sound on the trace screen');
+  await page.keyboard.press('m');
+  await page.waitForTimeout(120);
+
+  await mouseTraceStroke(page, 0, 14);
+  const beforeLoc = await traceState(page);
+  await page.click('#btn-trace-locale');
+  await page.waitForTimeout(450);
+  const afterLoc = await traceState(page);
+  check((await page.evaluate(() => document.documentElement.lang)) === 'en' && (await page.textContent('#trace-course-title')) === 'Dawn Vowels', 'trace locale chip switches to English live');
+  check(beforeLoc.completed.length === afterLoc.completed.length && beforeLoc.ch === afterLoc.ch && beforeLoc.assists === afterLoc.assists, 'locale switch keeps the tracing episode state');
+  check((await page.textContent('#trace-tip')).startsWith('Long vertical'), 'star whisper tip switches language');
+  check((await page.textContent('#btn-trace-demo')).includes('Show me'), 'controls switch language');
+  await page.click('#btn-trace-locale');
+  await page.waitForTimeout(350);
+  check((await page.textContent('#trace-course-title')) === '새벽 홀소리', 'trace locale chip switches back to Korean');
+
+  await page.click('#btn-trace-back');
+  await page.waitForTimeout(600);
+  check((await page.evaluate(() => document.getElementById('app').dataset.screen)) === 'home', 'back button returns home');
+  check((await page.textContent('#home-trace-badge')).includes('5/120'), 'home tracing badge shows 5/120 collected stars');
+  check((await page.textContent('#home-trace-cta')) === '이어서 쓰기', 'home tracing CTA says continue after playing');
+
+  const dl = await newPage({ width: 1440, height: 900 }, '?start=trace:cons-first:0&lang=ko');
+  await dl.page.waitForTimeout(500);
+  check((await traceState(dl.page)).ch === 'ㄱ' && (await dl.page.textContent('#trace-course-title')) === '여명의 닿소리', 'deep link start=trace:cons-first:0 opens ㄱ in the consonant course');
+  check((await dl.page.evaluate(() => document.getElementById('app').dataset.theme)) === 'dawn', 'consonant course uses the dawn theme');
+  check((await dl.page.textContent('#trace-tip')).includes('가로로 쭉'), 'consonant tip explains ㄱ');
+  check((await dl.page.textContent('#trace-glyph-name')).includes('기역'), 'stage names ㄱ as 기역');
+  check(dl.errors.length === 0, 'no console errors on tracing deep link');
+  await dl.ctx.close();
+  check(errors.length === 0, 'no console errors in scenario 9' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log('Scenario 10: 별길 따라쓰기 — tablet/phone touch tracing, palm rejection, layout');
+{
+  const { ctx, page, errors } = await newTouchPage({ width: 820, height: 1180 }, '?start=trace:vowel-first:0&lang=ko');
+  await page.waitForTimeout(500);
+  const ov = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(ov <= 1, 'tablet portrait trace: no horizontal overflow');
+  const geo = await page.evaluate(() => {
+    const r = (s) => {
+      const el = document.querySelector(s);
+      return el ? el.getBoundingClientRect() : { width: 0, height: 0, left: 0, right: 0, top: 0, bottom: 0 };
+    };
+    const rail = r('#trace-rail');
+    const cv = r('#trace-canvas');
+    const letters = document.getElementById('trace-letters');
+    return { railH: rail.height, railW: rail.width, cvW: cv.width, cvH: cv.height, scrollable: letters.scrollWidth > letters.clientWidth + 2, iw: innerWidth, ih: innerHeight };
+  });
+  check(geo.railH < 130 && geo.railW > 600, `tablet portrait: course tabs + letters collapse into a top strip (${Math.round(geo.railW)}×${Math.round(geo.railH)})`);
+  check(geo.scrollable, 'tablet portrait: letter strip scrolls horizontally');
+  check(geo.cvW > 700 && geo.cvH > 400, `tablet portrait: canvas is large enough for finger tracing (${Math.round(geo.cvW)}×${Math.round(geo.cvH)})`);
+  const cdp = await ctx.newCDPSession(page);
+  const p0 = await tracePoints(page, 0, 26);
+  const bow = { x: geo.iw - 60, y: geo.ih - 120 };
+  await touchStroke(cdp, p0, bow);
+  await page.waitForTimeout(200);
+  let S = await traceState(page);
+  check(S.completed.length === 1 && S.stroke === 1 && S.off === 0, 'tablet touch drag completes stroke 1 while a second finger is ignored (palm rejection)');
+  const p1 = await tracePoints(page, 1, 26);
+  await touchStroke(cdp, p1);
+  await page.waitForTimeout(650);
+  S = await traceState(page);
+  check(S.finished === true && S.stars === 3 && S.assists === 0, 'tablet touch drag finishes ㅏ with three stars');
+  check(await page.isVisible('#trace-done'), 'tablet done card is visible after touch trace');
+  const doneFit = await page.evaluate(() => {
+    const card = document.querySelector('#trace-done .td-card').getBoundingClientRect();
+    const next = document.querySelector('#trace-done [data-done="next"]').getBoundingClientRect();
+    return { left: card.left, right: card.right, top: card.top, bottom: card.bottom, w: innerWidth, h: innerHeight, nw: next.width, nh: next.height };
+  });
+  check(doneFit.left >= 0 && doneFit.right <= doneFit.w && doneFit.top >= 0 && doneFit.bottom <= doneFit.h, 'tablet done card fits inside the viewport');
+  check(doneFit.nw >= 44 && doneFit.nh >= 44, 'tablet done card buttons meet 44px targets');
+  const smallT = await page.evaluate(() =>
+    ['#btn-trace-back', '#btn-trace-locale', '#btn-trace-a11y', '#btn-trace-sound', '#btn-trace-prev', '#btn-trace-again', '#btn-trace-whisper', '#btn-trace-demo', '#btn-trace-next', '#trace-letters .t-letter', '#trace-course-tabs .t-tab', '#btn-trace-guide'].filter((s) => {
+      const el = document.querySelector(s);
+      if (!el) return true;
+      const r = el.getBoundingClientRect();
+      return r.width < 44 || r.height < 44;
+    })
+  );
+  check(smallT.length === 0, 'tablet trace controls all meet 44px touch targets' + (smallT.length ? ': ' + smallT.join(',') : ''));
+  check(errors.length === 0, 'no console errors on tablet tracing' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await ctx.close();
+
+  const ph = await newTouchPage({ width: 390, height: 844 }, '?start=trace:vowel-first:0&lang=ko');
+  const pp = ph.page;
+  await pp.waitForTimeout(500);
+  const pgeo = await pp.evaluate(() => {
+    const cv = document.getElementById('trace-canvas').getBoundingClientRect();
+    const controls = Array.from(document.querySelectorAll('.trace-controls .btn')).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { id: el.id, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) };
+    });
+    const tools = Array.from(document.querySelectorAll('.trace-top-tools > *')).filter((el) => getComputedStyle(el).display !== 'none').map((el) => {
+      const r = el.getBoundingClientRect();
+      return { r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) };
+    });
+    const title = document.getElementById('trace-course-title').getBoundingClientRect();
+    return { ow: document.documentElement.scrollWidth - innerWidth, cvW: cv.width, cvH: cv.height, controls, tools, titleRight: title.right, titleVisible: title.width > 40, iw: innerWidth };
+  });
+  check(pgeo.ow <= 1, 'phone trace: no horizontal overflow');
+  check(pgeo.cvW > 330 && pgeo.cvH >= 300, `phone trace: stage stays large (${Math.round(pgeo.cvW)}×${Math.round(pgeo.cvH)})`);
+  check(pgeo.controls.every((c) => c.l >= 0 && c.r <= pgeo.iw + 0.5), 'phone trace: all five controls stay inside the viewport');
+  check(pgeo.controls.every((c) => c.w >= 44 && c.h >= 44), 'phone trace: controls meet 44px targets');
+  check(pgeo.tools.every((t) => t.r <= pgeo.iw + 0.5 && t.w >= 44 && t.h >= 44), 'phone trace: header tools fit and meet 44px');
+  check(pgeo.titleVisible && pgeo.titleRight <= pgeo.iw, 'phone trace: course title stays visible without truncation');
+  const pcdp = await ph.ctx.newCDPSession(pp);
+  const q0 = await tracePoints(pp, 0, 22);
+  await touchStroke(pcdp, q0);
+  await pp.waitForTimeout(120);
+  const q1 = await tracePoints(pp, 1, 22);
+  await touchStroke(pcdp, q1);
+  await pp.waitForTimeout(600);
+  const PS = await traceState(pp);
+  check(PS.finished === true && PS.stars === 3, 'phone touch drag traces ㅏ to three stars');
+  const pdone = await pp.evaluate(() => {
+    const c = document.querySelector('#trace-done .td-card').getBoundingClientRect();
+    return { l: c.left, r: c.right, t: c.top, b: c.bottom, w: innerWidth, h: innerHeight };
+  });
+  check(pdone.l >= 0 && pdone.r <= pdone.w && pdone.t >= 0 && pdone.b <= pdone.h, 'phone done card fits inside the viewport');
+  check(ph.errors.length === 0, 'no console errors on phone tracing' + (ph.errors.length ? ': ' + ph.errors.join(' | ') : ''));
+  await ph.ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log('Scenario 11: 별길 따라쓰기 — course celebration, next course, GA bridge hooks');
+{
+  const { ctx, page, errors } = await newPage({ width: 1280, height: 800 }, '?start=trace:vowel-first:0&lang=ko&fast=1');
+  await page.waitForTimeout(500);
+  let nextClicks = [];
+  for (let i = 0; i < 10; i++) {
+    await mouseTraceGlyph(page, 8);
+    await page.waitForTimeout(260);
+    if (i < 9) {
+      const hasDone = await page.$('#trace-done:not([hidden]) [data-done="next"]');
+      if (hasDone) await hasDone.click();
+      else await page.click('#btn-trace-next');
+      await page.waitForTimeout(240);
+      nextClicks.push(await traceState(page).then((s) => s.ch));
+    } else {
+      await page.waitForTimeout(2400);
+    }
+  }
+  check(nextClicks.join('') === 'ㅑㅓㅕㅗㅛㅜㅠㅡㅣ', 'tracing each vowel in order advances through the course: ' + nextClicks.join(' '));
+  check(await page.isVisible('#trace-celebrate'), 'completing the vowel course opens the celebration overlay');
+  const cel = await page.textContent('#trace-celebrate');
+  check(cel.includes('새벽 홀소리') && cel.includes('모두 그렸어요'), 'celebration title names the finished course');
+  check(cel.includes('별 30 / 30') && (await page.locator('#trace-celebrate .tc-glyph.done').count()) === 10, 'celebration shows all ten glyphs and 30/30 stars');
+  check(await page.evaluate(() => !!(window.__garakTTS.last && window.__garakTTS.last.text.includes('새벽 홀소리'))), 'celebration is announced through Chrome TTS');
+  check((await page.textContent('#trace-total-stars')) === '30', 'header total reflects 30 stars');
+  await page.click('#trace-celebrate [data-cel="next-course"]');
+  await page.waitForTimeout(500);
+  check(await page.isHidden('#trace-celebrate'), 'next-course closes the celebration');
+  check((await traceState(page)).ch === 'ㄱ' && (await traceState(page)).course === 'cons-first', 'next-course opens the consonant course on ㄱ');
+  check((await page.evaluate(() => document.getElementById('app').dataset.theme)) === 'dawn', 'theme follows into the consonant course (dawn)');
+  check((await page.textContent('#trace-course-tabs .t-tab.active')).includes('0/42'), 'new course tab starts with 0/42 stars');
+  await page.click('#trace-course-tabs [data-course="vowel-twins"]');
+  await page.waitForTimeout(450);
+  const st = await traceState(page);
+  check(st.course === 'vowel-twins' && ['ㅐ', 'ㅒ', 'ㅔ', 'ㅖ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅢ'].includes(st.ch), 'course tab switch opens the compound vowel course (' + st.ch + ')');
+  check((await page.locator('#trace-letters [data-ch]').count()) === 11, 'compound vowel course lists eleven letters');
+  const ga = await page.evaluate(() => {
+    const b = window.__GA_TRACE__;
+    const snap = b.snapshot();
+    const ok = b.restore(JSON.parse(JSON.stringify(snap)));
+    const S = b.state();
+    return {
+      version: b.version,
+      ok,
+      specCh: b.spec() && b.spec().ch,
+      keys: ['reset', 'state', 'status', 'legalActions', 'step', 'progress', 'snapshot', 'restore', 'actionTags', 'phase'].every((k) => k in b),
+      status: b.status(),
+      phase: b.phase(),
+      obs: window.TRACE_ENV.observe(S),
+      legal: b.legalActions().map((a) => a.id),
+    };
+  });
+  check(ga.version === 1 && ga.keys && ga.ok && ga.specCh === st.ch, 'window.__GA_TRACE__ v1 bridge exposes the Game-Anything API shape');
+  check(ga.legal.includes('trace-down') && ga.legal.includes('demo') && ga.legal.includes('retry') && ga.legal.includes('tip') && ga.legal.includes('wait'), 'trace bridge legal actions cover pointer, demo, retry, tip and idle');
+  check(ga.obs.ch === st.ch && ga.obs.strokes === st.strokes && ga.obs.phase === 'trace' && ga.status === 'playing', 'trace observation mirrors live episode state');
+  check(errors.length === 0, 'no console errors in scenario 11' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await ctx.close();
 }
 
 console.log('\n' + passed + ' checks passed, ' + failures.length + ' failed');

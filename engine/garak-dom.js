@@ -148,6 +148,8 @@
     a11y: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.6" r="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 8.8c2.5.8 5 1.2 7.5 1.2s5-.4 7.5-1.2M12 10v4.4M12 14.4l-3 6.2M12 14.4l3 6.2"/></svg>',
     ear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M7 9.2a5 5 0 019.8-1.3c.4 2.7-.8 4-2.3 5.3-1.5 1.3-2.3 2.5-2.3 4.2a3.2 3.2 0 01-6.4 0M9.8 9.4a2.3 2.3 0 014.4.6c.1 1.1-.5 1.7-1.2 2.3"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.5l5 5 10-11"/></svg>',
+    quill: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20.2 3.8c-5.2.4-9.6 2.7-12.4 6.2-1.6 2-2.6 4.4-3.1 7.3 2.9-.5 5.3-1.5 7.3-3.1 3.5-2.8 5.8-7.2 8.2-10.4zM4.6 19.4c2.6-3.6 5.4-6.5 8.8-9.2M13.4 10.2l2.6 2.6"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 5v5.5H10M5 10.3A8 8 0 1112 20"/></svg>',
   };
 
   Garak.dom = {

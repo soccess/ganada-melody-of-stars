@@ -596,6 +596,43 @@
             this._sfxTone(45, 0.1, 0.07, 0.16, 'triangle');
             break;
           }
+          // 별길 따라쓰기: every finished stroke plays the next note of the theme's scale.
+          case 'trace': {
+            const cfg = MUSIC[this.themeId] || MUSIC.dawn;
+            const penta = PENTA[cfg.mode];
+            const kind = d.kind || 'stroke';
+            if (kind === 'stroke') {
+              const i = clamp(d.ordinal || 0, 0, 12);
+              const midi = cfg.root + 12 + penta[i % 5] + 12 * Math.floor(i / 5);
+              this._bell(midiToFreq(midi), now, 0.16, 1.5, this.sfxBus);
+              this._bell(midiToFreq(midi + 12), now, 0.035, 0.9, this.sfxBus);
+              this._noise(now, 0.03, 0.16, 6400, 'highpass');
+            } else if (kind === 'spark') {
+              const i = clamp(d.ordinal || 0, 0, 8);
+              const midi = cfg.root + 24 + penta[i % 5] + 12 * Math.floor(i / 5);
+              this._bell(midiToFreq(midi), now, 0.028, 0.5, this.sfxBus);
+            } else if (kind === 'start') {
+              this._sfxTone(cfg.root + 19, 0, 0.04, 0.22, 'sine');
+              this._noise(now, 0.022, 0.09, 4200, 'bandpass');
+            } else if (kind === 'nudge') {
+              // Soft, low and never harsh: a gentle "over here" cue, not a buzzer.
+              this._sfxTone(cfg.root - 5, 0, 0.06, 0.2, 'triangle');
+              this._sfxTone(cfg.root - 8, 0.12, 0.05, 0.24, 'triangle');
+            } else if (kind === 'done') {
+              const stars = clamp(d.stars || 1, 1, 3);
+              const notes = 3 + stars * 2;
+              for (let i = 0; i < notes; i++) {
+                const midi = cfg.root + 12 + penta[i % 5] + 12 * Math.floor(i / 5);
+                const at = now + i * 0.085;
+                this._bell(midiToFreq(midi), at, 0.13, 1.7, this.sfxBus);
+                if (stars === 3 && i === notes - 1) this._bell(midiToFreq(midi + 12), at, 0.08, 2.6, this.sfxBus);
+              }
+              this._sfxTone(cfg.root - 12, 0.04, 0.09, 2.4, 'sine');
+              if (stars >= 2) this._sfxTone(cfg.root, 0.04, 0.05, 3.2, 'triangle');
+              this._noise(now, 0.03, 0.95, 7000, 'highpass');
+            }
+            break;
+          }
           default:
             break;
         }
@@ -635,6 +672,21 @@
     }
     deny() {
       this.sfx('deny');
+    }
+    traceStart() {
+      this.sfx('trace', { kind: 'start' });
+    }
+    traceNote(ordinal) {
+      this.sfx('trace', { kind: 'stroke', ordinal });
+    }
+    traceSpark(i) {
+      this.sfx('trace', { kind: 'spark', ordinal: i });
+    }
+    traceNudge() {
+      this.sfx('trace', { kind: 'nudge' });
+    }
+    traceDone(stars) {
+      this.sfx('trace', { kind: 'done', stars });
     }
   }
 
