@@ -73,11 +73,21 @@
       m: { s: 3, ox: 0, oy: 0, w: 300, h: 300, dpr: 1, size: 300, cx: 150, cy: 150, compact: false },
       bgStars: [],
       lastSpark: null,
-      lastHoverSpark: null,
+      lastDragSound: null,
+      lastOffSoundMs: 0,
+      midPlayedStroke: -1,
       demoSparkT: 0,
       winSparkT: 0,
       entered: false,
     };
+
+    function nowMs() {
+      return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+    }
+    function nextSeed() {
+      if (host && typeof host.freshSeed === 'function') return host.freshSeed();
+      return ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) || 1;
+    }
 
     // Seeded decorative star field for the stage chart (LCG, deterministic).
     (function seedStars() {
@@ -655,7 +665,7 @@
       st.ch = ch;
       st.courseId = J.courseOf(ch).id;
       st.courseLast[st.courseId] = ch;
-      st.seed = ((st.seed + 1) >>> 0) || 1;
+      st.seed = nextSeed();
       bridge.reset({ seed: st.seed, scenario: 'course', course: st.courseId, ch, difficulty: 1 });
       st.S = bridge.state();
       st.ink = [];
@@ -668,6 +678,9 @@
       st.lastResult = null;
       st.pointerId = null;
       st.lastSpark = null;
+      st.lastDragSound = null;
+      st.lastOffSoundMs = 0;
+      st.midPlayedStroke = -1;
       hideDone();
       const themeChanged = prevTheme !== course().theme;
       renderAll(themeChanged);
@@ -709,11 +722,32 @@
       stepGlyph(1);
     }
 
+    function randomGlyph() {
+      if (!st.active) return;
+      const c = course();
+      const others = c.chars.filter((x) => x !== st.ch);
+      const unmastered = others.filter((x) => starsOf(x) < 3);
+      const pool = unmastered.length ? unmastered : others;
+      if (!pool.length) return;
+      const pick = pool[nextSeed() % pool.length];
+      selectGlyph(pick, { focus: true });
+    }
+
+    function randomAnyGlyph() {
+      if (!st.active) return;
+      const others = J.allChars().filter((x) => x !== st.ch);
+      const unmastered = others.filter((x) => starsOf(x) < 3);
+      const pool = unmastered.length ? unmastered : others;
+      if (!pool.length) return;
+      const pick = pool[nextSeed() % pool.length];
+      selectGlyph(pick, { focus: true });
+    }
+
     function retryGlyph() {
       if (!st.active || !st.S) return;
       cancelDemo(true);
       closeCelebrate(true);
-      st.seed = ((st.seed + 1) >>> 0) || 1;
+      st.seed = nextSeed();
       bridge.reset({ seed: st.seed, scenario: 'course', course: st.courseId, ch: st.ch, difficulty: 1 });
       st.S = bridge.state();
       st.ink = [];
@@ -721,6 +755,7 @@
       st.burstFx = [];
       st.hintFx = 0;
       st.nudgeFx = 0;
+      st.lastDragSound = null;
       hideDone();
       renderAll(false);
       setCoach(defaultCoach(), '', 0, 'default:retry');
@@ -809,6 +844,9 @@
       st.nudgeFx = 0;
       st.hintFx = 0;
       st.lastSpark = null;
+      st.lastDragSound = null;
+      st.lastOffSoundMs = 0;
+      st.midPlayedStroke = -1;
       // stroke ordinal = motif offset by the glyph's place in its course → each jamo sings its own phrase
       host.audio.traceNote((J.courseIndex(st.ch) % 5) + ev.index);
       buzz(12);
@@ -1003,10 +1041,10 @@
       st.ink = [];
       st.hover = { px: pt.px, py: pt.py };
       st.lastSpark = { x: pt.x, y: pt.y };
-      st.lastHoverSpark = null;
       const res = bridge.step({ type: 'trace', event: 'down', x: pt.x, y: pt.y });
       if (res.ok) st.S = bridge.state();
       const tracingNow = !!(st.S && st.S.tracing);
+      st.lastDragSound = tracingNow ? { x: pt.x, y: pt.y, prog: st.S.prog, t: nowMs() } : null;
       if (tracingNow) st.ink.push({ x: pt.x, y: pt.y, on: true, stroke: st.S.stroke });
       handleResult(res);
       if (tracingNow) st.coach.until = 0;
@@ -1028,22 +1066,43 @@
       } else {
         st.ink.push({ x: pt.x, y: pt.y, on: onPath, stroke: after.stroke });
         if (st.ink.length > 90) st.ink.shift();
-        if (onPath && !host.getCalm()) {
-          const lp = st.lastSpark;
-          if (!lp || Math.hypot(pt.x - lp.x, pt.y - lp.y) > 2.6) {
-            st.lastSpark = { x: pt.x, y: pt.y };
-            const fx = host.fxColors();
-            st.sparks.push({
-              x: pt.x + (Math.random() - 0.5) * 1.6,
-              y: pt.y + (Math.random() - 0.5) * 1.6,
-              vx: (Math.random() - 0.5) * 26,
-              vy: -8 - Math.random() * 22,
-              life: 0.5 + Math.random() * 0.45,
-              max: 0.95,
-              size: 1 + Math.random() * 1.5,
-              color: fx.colors[Math.floor(Math.random() * fx.colors.length)],
-              star: Math.random() < 0.28,
-            });
+        if (onPath) {
+          const ds = st.lastDragSound;
+          const tNow = nowMs();
+          if (after.prog >= 0.5 && before.prog < 0.5 && st.midPlayedStroke !== after.stroke) {
+            st.midPlayedStroke = after.stroke;
+            host.audio.traceMid();
+          }
+          const dist = ds ? Math.hypot(pt.x - ds.x, pt.y - ds.y) : Infinity;
+          const dProg = ds ? Math.max(0, after.prog - ds.prog) : 1;
+          if (!ds || ((dist >= 5.5 || dProg >= 0.09) && tNow - ds.t >= 65)) {
+            st.lastDragSound = { x: pt.x, y: pt.y, prog: after.prog, t: tNow };
+            const noteIdx = Math.min(8, Math.floor(clamp(after.prog, 0, 0.999) * 9));
+            host.audio.traceSpark(noteIdx);
+          }
+          if (!host.getCalm()) {
+            const lp = st.lastSpark;
+            if (!lp || Math.hypot(pt.x - lp.x, pt.y - lp.y) > 2.6) {
+              st.lastSpark = { x: pt.x, y: pt.y };
+              const fx = host.fxColors();
+              st.sparks.push({
+                x: pt.x + (Math.random() - 0.5) * 1.6,
+                y: pt.y + (Math.random() - 0.5) * 1.6,
+                vx: (Math.random() - 0.5) * 26,
+                vy: -8 - Math.random() * 22,
+                life: 0.5 + Math.random() * 0.45,
+                max: 0.95,
+                size: 1 + Math.random() * 1.5,
+                color: fx.colors[Math.floor(Math.random() * fx.colors.length)],
+                star: Math.random() < 0.28,
+              });
+            }
+          }
+        } else if (after.off > before.off) {
+          const tNow = nowMs();
+          if (tNow - st.lastOffSoundMs >= 260) {
+            st.lastOffSoundMs = tNow;
+            host.audio.traceOff();
           }
         }
       }
@@ -1078,6 +1137,7 @@
       const id = st.pointerId;
       st.pointerId = null;
       st.ink = [];
+      st.lastDragSound = null;
       try {
         canvas.releasePointerCapture(id);
       } catch (err) {
@@ -1873,6 +1933,18 @@
         host.audio.click();
         nextGlyph();
       });
+      on($('#btn-trace-shuffle'), 'click', (ev) => {
+        Garak.dom.ripple(ev.currentTarget, ev);
+        host.unlockAudio();
+        host.audio.click();
+        randomGlyph();
+      });
+      on($('#btn-trace-shuffle-all'), 'click', (ev) => {
+        Garak.dom.ripple(ev.currentTarget, ev);
+        host.unlockAudio();
+        host.audio.click();
+        randomAnyGlyph();
+      });
       on($('#btn-trace-again'), 'click', (ev) => {
         Garak.dom.ripple(ev.currentTarget, ev);
         host.audio.click();
@@ -1917,7 +1989,8 @@
       if (!sec || !canvas) return;
       bind();
       st.guide = host.save.settings.traceGuide !== false;
-      bridge.reset({ seed: 1, scenario: 'course', course: 'vowel-first', ch: 'ㅏ' });
+      st.seed = nextSeed();
+      bridge.reset({ seed: st.seed, scenario: 'course', course: 'vowel-first', ch: 'ㅏ' });
       st.S = bridge.state();
       root.__GA_TRACE__ = bridge;
       root.__TRACE_VIEW__ = {

@@ -153,32 +153,48 @@ describe('Rules: story', () => {
     expect(S0.order.length).toBe(14);
   });
 
-  test('hints: 4-tier ladder weak→strong, 150 each, limit 4, reveals socket only at tier 4, voids silent bonus, keeps one star if clean', () => {
+  test('hints: 5-tier easy ladder, 150 each, limit 5, chunk → wider chunk → whole order → zone → reveal', () => {
     const b = makeBridge();
     b.reset({ seed: 5, scenario: { mode: 'story', act: 2, wave: 1 } });
     const base = b.state();
     const correct = base.order.indexOf(base.active);
     expect(base.hintLevel).toBe(0);
-    expect(base.hintsLeft).toBe(4);
-    for (let lvl = 1; lvl <= 4; lvl++) {
+    expect(base.hintsLeft).toBe(5);
+    for (let lvl = 1; lvl <= 5; lvl++) {
       const res = b.step('hint');
       expect(res.ok).toBe(true);
       const h = res.events.find((e) => e.kind === 'hint');
       const S = b.state();
       expect(h.level).toBe(lvl);
-      expect(h.maxLevel).toBe(4);
-      expect(h.reveal).toBe(lvl === 4);
+      expect(h.maxLevel).toBe(5);
+      expect(h.reveal).toBe(lvl === 5);
       expect(h.index).toBe(correct);
       expect(S.hintLevel).toBe(lvl);
-      expect(S.hintsLeft).toBe(4 - lvl);
-      if (lvl < 4) expect(S.hintIndex).toBeNull();
+      expect(S.hintsLeft).toBe(5 - lvl);
+      if (lvl < 5) expect(S.hintIndex).toBeNull();
       else expect(S.hintIndex).toBe(correct);
       const d = R.helpers.hintFor(S, lvl);
       expect(d.level).toBe(lvl);
-      expect(d.reveal).toBe(lvl === 4);
+      expect(d.reveal).toBe(lvl === 5);
       expect(d.index).toBe(correct);
       expect(d.seat).toBeGreaterThan(0);
       expect(d.zone).toContain(correct);
+      // Whole consonant/vowel order is always available for the full-order tier.
+      expect(d.full.length).toBe(S.order.length);
+      expect(d.full.filter((it) => it.target).map((it) => it.ch)).toEqual([S.active]);
+      // Similar sibling glyphs are always provided alongside the target.
+      expect(Array.isArray(d.similar) && d.similar.length >= 1).toBe(true);
+      if (lvl === 1) {
+        expect(d.chunk.length).toBeLessThanOrEqual(3);
+        expect(d.chunk.some((it) => it.target)).toBe(true);
+        expect(d.chunk.map((it) => it.ch)).toEqual(S.order.slice(d.chunk[0].index, d.chunk[d.chunk.length - 1].index + 1));
+      } else if (lvl === 2) {
+        expect(d.chunk.length).toBeLessThanOrEqual(5);
+        expect(d.chunk.length).toBeGreaterThan(3);
+        expect(d.chunk.some((it) => it.target)).toBe(true);
+      } else {
+        expect(d.chunk.length).toBe(0);
+      }
     }
     expect(b.state().hintsLeft).toBe(0);
     expect(b.legalActions().some((a) => a.id === 'hint')).toBe(false);
@@ -190,12 +206,21 @@ describe('Rules: story', () => {
     let guard = 0;
     while (b.status() === 'playing' && guard++ < 50) solveCurrent(b);
     const fin = b.state();
-    expect(fin.verseStars[0]).toBe(1); // 0 mistakes but 4 hints → 1 star
-    expect(fin.result.hints).toBe(4);
+    expect(fin.verseStars[0]).toBe(1); // 0 mistakes but 5 hints → 1 star
+    expect(fin.result.hints).toBe(5);
     expect(fin.result.perfect).toBe(false);
   });
 
-  test('hint descriptors: plain, double, compound and syllable keep their rule details', () => {
+  test('hint descriptors keep rule details and edge-safe chunks', () => {
+    // First letter of a group: a 3-letter chunk starts at the group edge.
+    const e = makeBridge();
+    e.reset({ seed: 5, scenario: { mode: 'story', act: 1, wave: 0 } });
+    const es = e.state();
+    const e1 = R.helpers.hintFor(es, 1);
+    if (es.order.indexOf(es.active) === 0) {
+      expect(e1.chunk.length).toBe(3);
+      expect(e1.chunk[0].target).toBe(true);
+    }
     // Double consonant: base letter and canonical neighbours are reported.
     const b = makeBridge();
     b.reset({ seed: 12, scenario: { mode: 'practice', setId: 'cons-all', level: 'normal' } });
@@ -236,11 +261,19 @@ describe('Rules: story', () => {
     z.reset({ seed: 8, scenario: { mode: 'story', act: 1, wave: 2 } });
     const zs = z.state();
     const zIdx = zs.order.indexOf(zs.active);
-    const d3 = R.helpers.hintFor(zs, 3);
-    expect(d3.zone).toContain(zIdx);
-    for (const i of d3.zone) expect(zs.sockets[i].state).toBe('empty');
-    expect(d3.zoneSize).toBe(d3.zone.length);
-    expect(d3.zoneSize).toBeGreaterThanOrEqual(1);
+    const d4 = R.helpers.hintFor(zs, 4);
+    expect(d4.zone).toContain(zIdx);
+    for (const i of d4.zone) expect(zs.sockets[i].state).toBe('empty');
+    expect(d4.zoneSize).toBe(d4.zone.length);
+    expect(d4.zoneSize).toBeGreaterThanOrEqual(1);
+    // jamo-40 full order keeps both consonant and vowel groups.
+    const j = makeBridge();
+    j.reset({ seed: 2, scenario: { mode: 'story', act: 5, wave: 0 } });
+    const jd = R.helpers.hintFor(j.state(), 3);
+    expect(jd.full.length).toBe(40);
+    expect(jd.ranges.length).toBe(2);
+    expect(jd.ranges[0].start).toBe(0);
+    expect(jd.ranges[0].end).toBe(19);
   });
 
   test('a single hint keeps two stars and voids the silent bonus', () => {
@@ -266,7 +299,7 @@ describe('Rules: story', () => {
     expect(R.helpers.stars(0, 2)).toBe(1);
   });
 
-  test('act 5 jamo-40 keeps both groups and seeds spread anchors', () => {
+  test('act 5 jamo-40 keeps both groups and seeds spread anchors that vary across seeds', () => {
     const b = makeBridge();
     b.reset({ seed: 31, scenario: { mode: 'story', act: 5, wave: 0 } });
     const S = b.state();
@@ -275,6 +308,14 @@ describe('Rules: story', () => {
     expect(anchors.length).toBe(10);
     expect(anchors[0]).toBe(0);
     expect(anchors[anchors.length - 1]).toBe(39);
+    const seenLayouts = new Set();
+    for (let seed = 1; seed <= 10; seed++) {
+      const run = makeBridge();
+      run.reset({ seed, scenario: { mode: 'story', act: 5, wave: 0 } });
+      const idx = run.state().sockets.map((s, i) => (s.state === 'anchor' ? i : -1)).filter((i) => i >= 0);
+      seenLayouts.add(idx.join(','));
+    }
+    expect(seenLayouts.size).toBeGreaterThan(3);
   });
 });
 
@@ -291,11 +332,11 @@ describe('Rules: practice, daily, endless', () => {
     expect(counts.hard).toBe(2);
   });
 
-  test('practice allows unlimited hints across letters, four tiers per letter', () => {
+  test('practice allows unlimited hints across letters, five tiers per letter', () => {
     const b = makeBridge();
     b.reset({ seed: 2, scenario: { mode: 'practice', setId: 'vowels-all', level: 'normal' } });
     expect(b.state().hintsLeft).toBe(-1);
-    for (let lvl = 1; lvl <= 4; lvl++) {
+    for (let lvl = 1; lvl <= 5; lvl++) {
       const res = b.step('hint');
       expect(res.ok).toBe(true);
       expect(res.events.find((e) => e.kind === 'hint').level).toBe(lvl);
@@ -310,10 +351,10 @@ describe('Rules: practice, daily, endless', () => {
     }
     expect(b.status()).toBe('won');
     expect(extra).toBeGreaterThan(0);
-    expect(b.state().result.hints).toBe(4 + extra);
+    expect(b.state().result.hints).toBe(5 + extra);
   });
 
-  test('daily: three fixed verses, deterministic by date, no hearts, 3 hints per verse', () => {
+  test('daily: three fixed verses, deterministic by date, no hearts, 5 hints per verse', () => {
     const a = makeBridge();
     const c = makeBridge();
     a.reset({ seed: 1, scenario: { mode: 'daily', date: '2026-12-17' } });

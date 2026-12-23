@@ -12,3 +12,6 @@ shots/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local memo (public URLs, not part of the project)
+/접속주소.txt

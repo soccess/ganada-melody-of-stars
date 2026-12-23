@@ -5,11 +5,16 @@
   const H = root.HANGUL;
   if (!H) throw new Error('HANGUL data must load before rules.js');
 
-  // Graded prompting ladder for special-education support (least-to-most):
-  // 1 = letter kind & rule, 2 = origin & immediate neighbours in the order,
-  // 3 = visual zone between the nearest placed neighbours, 4 = reveal the seat.
-  const HINT_LIMIT = 4;
-  const HINT_TIERS = 4;
+  // Graded prompting ladder (least-to-most) with very concrete visual aids:
+  // 1 = tiny piece of the order (3 letters, target marked ★)
+  // 2 = a little wider piece (5 letters, target marked ★)
+  // 3 = whole consonant/vowel order (every letter of the set)
+  // 4 = dashed empty-seat zone between nearest placed neighbours
+  // 5 = reveal the exact answer seat.
+  const HINT_LIMIT = 5;
+  const HINT_TIERS = 5;
+  const HINT_CHUNK_SMALL = 3;
+  const HINT_CHUNK_WIDE = 5;
   const HINT_COST = 150;
   const BASE_POINTS = 100;
   const COMBO_STEP = 0.25;
@@ -68,18 +73,18 @@
     };
   }
 
-  // Evenly spaced anchor positions; first & last always included when k >= 2.
+  // Anchor positions: keep start/end framed when k >= 3 and randomise the remaining
+  // seats using the seeded RNG so every new run produces a fresh board layout.
   function anchorIndices(n, k, rng) {
     if (k >= n) return Array.from({ length: n }, (_, i) => i);
     if (k <= 0) return [];
-    if (k === 1) return [0];
-    const set = new Set();
-    for (let j = 0; j < k; j++) set.add(Math.round((j * (n - 1)) / (k - 1)));
-    let guard = 0;
-    while (set.size < k && guard < 1000) {
-      set.add(rng.int(0, n - 1));
-      guard++;
+    if (k === 1) return [rng.int(0, n - 1)];
+    if (k === 2) {
+      return shuffleWith(Array.from({ length: n }, (_, i) => i), rng).slice(0, 2).sort((a, b) => a - b);
     }
+    const set = new Set([0, n - 1]);
+    const interior = shuffleWith(Array.from({ length: n - 2 }, (_, i) => i + 1), rng);
+    for (let i = 0; i < interior.length && set.size < k; i++) set.add(interior[i]);
     return Array.from(set).sort((a, b) => a - b);
   }
 
@@ -164,16 +169,18 @@
     return first;
   }
 
-  function mulberry(seed) {
-    let s = (seed >>> 0) || 1;
-    return function () {
-      s = (s + 0x6d2b79f5) >>> 0;
-      let t = s;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+  const mulberry = (root.Garak && root.Garak.core && root.Garak.core.mulberry)
+    ? root.Garak.core.mulberry
+    : function (seed) {
+        let s = (seed >>> 0) || 1;
+        return function () {
+          s = (s + 0x6d2b79f5) >>> 0;
+          let t = s;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      };
 
   function weightedPickEndless(prevSetId, rng) {
     const list = H.ENDLESS.sets;
@@ -369,6 +376,34 @@
     }
     return index + 1;
   }
+  // Small consecutive slice of the canonical order around `index`, kept inside
+  // the letter's own group (consonants / vowels / syllables) when it has one.
+  function chunkAround(S, index, size) {
+    const set = H.SETS[S.setId];
+    let gStart = 0;
+    let gEnd = S.order.length - 1;
+    if (set && set.groups) {
+      for (const g of set.groups) {
+        if (index >= g.start && index < g.end) {
+          gStart = g.start;
+          gEnd = g.end - 1;
+          break;
+        }
+      }
+    }
+    const span = gEnd - gStart + 1;
+    const take = Math.min(size, span);
+    const half = Math.floor((take - 1) / 2);
+    let start = index - half;
+    if (start < gStart) start = gStart;
+    if (start + take - 1 > gEnd) start = gEnd - take + 1;
+    const out = [];
+    for (let i = start; i < start + take; i++) {
+      out.push({ ch: S.order[i], target: i === index, index: i });
+    }
+    return out;
+  }
+
   // Structured descriptor for tier `level` (1..HINT_TIERS) of the active letter.
   // The view turns this into localized text and visuals; rules stay text-free.
   function hintFor(S, level) {
@@ -384,6 +419,19 @@
     while (end + 1 < S.sockets.length && S.sockets[end + 1].state === 'empty') end++;
     const zone = [];
     for (let i = start; i <= end; i++) zone.push(i);
+    const set = H.SETS[S.setId];
+    const ranges = set && set.groups
+      ? set.groups.map((g) => ({ start: g.start, end: g.end, labelKey: g.labelKey || null }))
+      : [{ start: 0, end: S.order.length, labelKey: null }];
+    const full = S.order.map((ch, i) => ({ ch, target: i === idx, index: i }));
+    const orderSet = new Set(S.order);
+    const similar = typeof H.similarOf === 'function'
+      ? H.similarOf(S.active).map((ch) => ({ ch, inSet: orderSet.has(ch) }))
+      : [];
+    const chunk =
+      lvl === 1 ? chunkAround(S, idx, HINT_CHUNK_SMALL)
+      : lvl === 2 ? chunkAround(S, idx, HINT_CHUNK_WIDE)
+      : [];
     return {
       level: lvl,
       maxLevel: HINT_TIERS,
@@ -403,6 +451,11 @@
       right: nb.right ? nb.right.ch : null,
       zone,
       zoneSize: zone.length,
+      chunk,
+      chunkSize: chunk.length,
+      similar,
+      full,
+      ranges,
       reveal: lvl >= HINT_TIERS,
     };
   }
@@ -775,6 +828,8 @@
     constants: {
       HINT_LIMIT,
       HINT_TIERS,
+      HINT_CHUNK_SMALL,
+      HINT_CHUNK_WIDE,
       HINT_COST,
       BASE_POINTS,
       COMBO_STEP,
@@ -791,6 +846,7 @@
       hintsRemaining,
       hintLevelOf,
       hintFor,
+      chunkAround,
       seatOf,
       ruleIdFor,
       anchorIndices,

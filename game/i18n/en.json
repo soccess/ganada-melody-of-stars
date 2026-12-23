@@ -29,6 +29,14 @@
       "continue": "Keep tracing",
       "allDone": "All 40 traced!"
     },
+    "sort": {
+      "flag": "New · Order",
+      "title": "Tile Sorting",
+      "desc": "Arrange randomly scattered Hangul tiles in order. Fresh problems every run.",
+      "cta": "Start sorting",
+      "continue": "Keep sorting",
+      "badge": "{n} cleared"
+    },
     "endless": {
       "title": "Endless Melody",
       "desc": "Guard three life stars through a melody that never ends.",
@@ -314,6 +322,7 @@
     "toMap": "Constellation map",
     "share": "Share result",
     "shareCopied": "Result copied!",
+    "shareFailed": "Could not copy. Please try again.",
     "shareText": "GANADA: Melody of the Stars — {date}\n★ {stars}/{maxStars} · Light {score}\nToday's constellation is complete!",
     "dailyStars": "Today's stars {stars} / {maxStars}",
     "endlessBest": "Best {score}",
@@ -328,7 +337,7 @@
     "li2": "Letters always line up in canonical order. Fill the gaps between the seed stars in the right sequence.",
     "li3": "The neighbours' whisper shows the nearest placed stars on either side. 'start' and 'end' mean there is nothing beyond.",
     "li4": "Consecutive correct placements raise Harmony and earn more Light; a miss breaks the chain. In Endless Melody a miss also costs a life star.",
-    "li5": "Each press of the ? hint button climbs one of four steps, from a gentle rule reminder to marking the exact seat. Every step costs 150 Light and forfeits the Flawless and Silent bonuses.",
+    "li5": "Each press of the ? hint button walks one of five easy steps: a tiny letter piece, a wider piece, the whole order, the dashed empty seats, then the exact seat. Every step costs 150 Light and forfeits the Flawless and Silent bonuses.",
     "li6": "Keyboard: ← → move between empty seats, Enter or Space to place, H for a hint, Esc to pause.",
     "li7": "Open 'Read-aloud · Access' on the home screen to toggle Chrome read-aloud, text size, high contrast and a calm screen. Hints and guidance can be heard as well as read."
   },
@@ -378,31 +387,33 @@
     "firstStar": "start",
     "lastStar": "end",
     "and": " and ",
+    "dot": " · ",
+    "sep": ", ",
+    "star": "★",
+    "starSpoken": "star",
+    "similarLabel": "Similar tiles",
     "tier": {
-      "1": "Gentle hint",
-      "2": "Step-by-step hint",
-      "3": "Almost there",
-      "4": "Answer seat"
+      "1": "Very easy hint",
+      "2": "A bit more",
+      "3": "Whole order",
+      "4": "Almost there",
+      "5": "Answer seat"
     },
     "ttsLabel": "Hint {level}. {tier}.",
     "l1": {
-      "consPlain": "This star is a plain consonant: {chName}. Remember the order of the 19 consonants.",
-      "consDouble": "This star is a doubled consonant: {chName}. A doubled letter comes right after the plain letter it doubles.",
-      "vowelPlain": "This star is a plain vowel: {chName}. Remember the order of the 21 vowels.",
-      "vowelCompound": "This star is a blended vowel: {chName}. A blended vowel sits beside its root plain vowel.",
-      "syllable": "This star is the syllable {chName}. Hum the song ga-na-da-ra-ma-ba-sa."
+      "text": "Just this little piece: {chunk}. The ★ is your star now."
     },
     "l2": {
-      "plain": "It is number {ordinal} of {total} in the order. Left neighbour: {prev}. Right neighbour: {next}.",
-      "double": "Doubled consonant {chName} is made by writing {base} twice. It sits right after {base} and just before {next}.",
-      "compound": "Blended vowel {chName} is made from {from}. It sits among the blended vowels after its root vowel {root}. It is number {ordinal} of {total}.",
-      "syllable": "In the song ga-na-da-ra-ma-ba-sa-a-ja-cha-ka-ta-pa-ha it is number {ordinal}. Left neighbour: {prev}. Right neighbour: {next}."
+      "text": "Let's open the piece a bit more: {chunk}. Find the ★."
     },
     "l3": {
-      "text": "Almost there. Left neighbour: {left}. Right neighbour: {right}. Count the {zoneSize} empty seats between them to find where this star belongs."
+      "text": "Here is the whole order. Find the ★ spot."
     },
     "l4": {
-      "text": "The answer is seat {seat}. Its left neighbour is {left} and its right neighbour is {right}. Place the star on that seat."
+      "text": "Look inside the dashed boxes. Left is {left}, right is {right}."
+    },
+    "l5": {
+      "text": "Put it here! The answer is seat {seat}."
     }
   },
   "tts": {
@@ -441,6 +452,10 @@
     "demoShort": "Show me",
     "next": "Next letter",
     "nextShort": "Next",
+    "shuffle": "Pick a random letter",
+    "shuffleShort": "Random",
+    "shuffleAll": "Pick randomly from all 40 letters",
+    "shuffleAllShort": "Mix all 40",
     "tabStars": "{stars}/{max}",
     "courseProgress": "{done}/{total} letters · {stars}/{max} stars",
     "letterAria": "{ch}, {name}. {stars} stars.",
@@ -469,7 +484,7 @@
       "midRL": "middle stroke, right to left",
       "slantL": "slanted stroke down to the left",
       "slantR": "slanted stroke down to the right",
-      "topTick": "short stroke at the very top",
+      "topTick": "short horizontal stroke at the top (left to right)",
       "circle": "round stroke from the top, counterclockwise"
     },
     "coach": {
@@ -521,17 +536,17 @@
       "giyeok": "Go across, then bend down — one stroke without lifting your finger.",
       "nieun": "Go down, then bend to the right. It bends the opposite way from ㄱ.",
       "digeut": "Top bar first, then down and across to the right. Two strokes.",
-      "rieul": "Write ㄱ, a middle bar, then ㄴ — three separate strokes, not one squiggle.",
+      "rieul": "Write ㄱ first, then the middle bar from left to right, then finish with ㄴ.",
       "mieum": "Left side down, across the top and down the right, then the bottom bar. Three strokes.",
       "bieup": "Both side posts first, then the middle bar, then the bottom bar.",
       "siot": "Left slanted stroke first; then from its middle, slant down to the right.",
       "ieung": "Start at the very top, go left, and round counterclockwise back to the top.",
       "jieut": "Across then down to the left first; then slant down to the right.",
-      "chieut": "The short top stroke comes first, then ㅈ. Three strokes in all.",
+      "chieut": "Short horizontal stroke at the top from left to right first, then ㅈ. Three strokes in all.",
       "kieuk": "Write ㄱ first, then add a short bar in the middle.",
-      "tieut": "Top bar, middle bar, then the ㄴ shape last.",
+      "tieut": "Write the top bar and middle bar left to right, then finish with ㄴ from the top down and right.",
       "pieup": "Top bar first, then the left post, the right post and the bottom bar.",
-      "hieut": "Short top stroke, bar below it, then the round circle at the bottom.",
+      "hieut": "Short horizontal stroke at the top from left to right, the bar below it, then the round circle at the bottom.",
       "ssanggiyeok": "Write ㄱ on the left, then once more on the right. Two strokes.",
       "ssangdigeut": "Write ㄷ on the left, then again on the right. Four strokes.",
       "ssangbieup": "Write ㅂ on the left, then again on the right — starting with four posts.",
@@ -554,16 +569,16 @@
       "wa": "Write ㅗ on the left first, then ㅏ on the right. ㅏ's vertical meets the bar.",
       "wae": "Write ㅗ first, then ㅐ on the right. Its short bar joins the two posts.",
       "oe": "Write ㅗ first, then stand ㅣ on the right. The bar meets ㅣ.",
-      "wo": "Write ㅜ on top first, then ㅓ below it. ㅓ's vertical goes down the right.",
-      "we": "Write ㅜ first, then ㅔ on the right. The ㅣ post starts at the very top.",
-      "wi": "Write ㅜ first, then a tall ㅣ on the right that crosses the bar.",
-      "ui": "Draw ㅡ first, then ㅣ from top to bottom through its middle."
+      "wo": "Write ㅜ on the left first, then ㅓ on the right with its long vertical running top to bottom.",
+      "we": "Write ㅜ on the left first, then ㅔ on the right with two level vertical bars.",
+      "wi": "Write ㅜ on the left first, then a tall ㅣ on the right from top to bottom.",
+      "ui": "Draw ㅡ left to right first, then stand ㅣ on the right from top to bottom."
     }
   },
   "a11y": {
     "open": "Read-aloud & accessibility settings",
     "short": "Read aloud",
-    "kicker": "Special education support",
+    "kicker": "Reading & display help",
     "title": "Read-aloud & Accessibility",
     "desc": "Adjust read-aloud and display settings for each student. Settings are saved on this device.",
     "tts": "Read aloud (Chrome TTS)",
@@ -588,12 +603,96 @@
     "contrastDesc": "Raises the contrast of text and controls against the background.",
     "calm": "Calm screen",
     "calmDesc": "Reduces sparkle and motion to help focus.",
-    "hintsTitle": "Step-by-step hints",
-    "hintsDesc": "Each press of the ? button gives a more detailed hint, from a gentle nudge to the answer seat.",
-    "step1": "1 · Gentle — letter type and rule",
-    "step2": "2 · Step-by-step — origin and neighbours",
-    "step3": "3 · Strong — neighbours and empty-seat range",
-    "step4": "4 · Answer — marks the exact seat",
+    "hintsTitle": "Very easy step-by-step hints",
+    "hintsDesc": "Each press of the ? button gives an easier hint first and deepens over five steps, from a tiny letter piece to the answer seat.",
+    "step1": "1 · Very easy — a tiny 3-letter piece with ★",
+    "step2": "2 · A bit more — a wider 5-letter piece with ★",
+    "step3": "3 · Whole order — every consonant and vowel at a glance",
+    "step4": "4 · Empty seats — the dashed zone and its side stars",
+    "step5": "5 · Answer — marks the exact seat",
     "saved": "Settings saved."
+  },
+  "sort": {
+    "kicker": "Random Order Puzzle",
+    "title": "Tile Sorting",
+    "setsLabel": "Choose a letter set",
+    "countsLabel": "Choose tile count",
+    "slotsLabel": "Order slots (left to right)",
+    "trayLabel": "Scattered tiles (tap to place or drag to any slot)",
+    "controlsLabel": "Sorting controls",
+    "setMixed": "Mixed sets",
+    "setMixedShort": "Mixed",
+    "set": {
+      "consPlain": "Cons 14",
+      "vowelsPlain": "Vowels 10",
+      "consAll": "Cons 19",
+      "vowelsAll": "Vowels 21",
+      "jamo40": "All 40",
+      "syllables": "가–하",
+      "sylCho": "Initial compare",
+      "sylChoShort": "Initial",
+      "sylJung": "Vowel compare",
+      "sylJungShort": "Vowel",
+      "sylJong": "Final compare",
+      "sylJongShort": "Final",
+      "sylMix": "Mixed Hangul syllables",
+      "sylMixShort": "Mixed Syl"
+    },
+    "axis": {
+      "order": "Order slice",
+      "cho": "Initial order",
+      "jung": "Vowel order",
+      "jong": "Final order"
+    },
+    "countLabel": "{n} tiles",
+    "progress": "{filled} / {total} placed",
+    "streak": "3★ streak ×{n}",
+    "trayEmpty": "All tiles placed! Tap Check order.",
+    "shuffle": "Shuffle remaining tiles",
+    "shuffleShort": "Shuffle",
+    "reset": "Clear unlocked tiles",
+    "resetShort": "Clear",
+    "hint": "Hint — show the next tile",
+    "hintShort": "Hint",
+    "newProblem": "Generate a fresh random problem",
+    "newShort": "New set",
+    "check": "Check tile order",
+    "checkShort": "Check",
+    "nextProblem": "Next random set",
+    "kbd": "Tap/click · Drag to swap · C check · H hint · N new set · R replay voice · Esc home",
+    "aria": {
+      "tile": "Tile {ch}, {name}. Tap to place in the next slot or drag to any slot.",
+      "slotEmpty": "Slot {n}, empty",
+      "slotFilled": "Slot {n}, {ch} ({name}). Tap to return it.",
+      "slotLocked": "Slot {n}, {ch} ({name}), locked correct",
+      "slotWrong": "Slot {n}, {ch} ({name}), needs moving"
+    },
+    "coach": {
+      "start": "Arrange the {n} scattered tiles in canonical order from left to right.",
+      "picked": "Placed {ch} into slot {n}.",
+      "returned": "Returned {ch} to the tray.",
+      "shuffled": "Shuffled the remaining tiles!",
+      "readyCheck": "All placed! Tap Check to verify the order.",
+      "wrong": "{ok} right! Move the {wrong} marked tile(s) and check again.",
+      "hint1": "Slot {n} wants the ★ tile '{ch}'.",
+      "hint1Axis": "Compare the {axis}! Slot {n} wants the ★ tile '{ch}'.",
+      "hint2": "Placed '{ch}' in slot {n} for you.",
+      "win": "All in order! You earned {stars} star(s)!"
+    },
+    "done": {
+      "kicker": "Order complete!",
+      "title": "The tiles shine in sequence",
+      "msg3": "Sorted cleanly on the first check — three stars!",
+      "msg2": "Well sorted — two stars!",
+      "msg1": "You finished the sequence — one star!",
+      "points": "Starlight +{n}",
+      "checks": "Checks {n}",
+      "hints": "Hints {n}",
+      "record": "New best!"
+    },
+    "tts": {
+      "start": "Tile Sorting, {set}. Arrange the {n} scattered tiles in order.",
+      "win": "Correct! {seq}. You earned {stars} star(s)."
+    }
   }
 }

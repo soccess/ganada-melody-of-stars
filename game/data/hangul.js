@@ -170,6 +170,92 @@
     return (hashCode('ganada-daily:' + String(dateKey)) >>> 0) || 1;
   }
 
+  // Syllable composition/decomposition helpers (modern KS X 1001 / Unicode 가나다순).
+  // Order is strictly initial(19) -> medial(21) -> final(28), matching code points.
+  const CHO_LIST = CONSONANTS.map((c) => c.ch);
+  const JUNG_LIST = VOWELS.map((v) => v.ch);
+  const JONG_LIST = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  const COMMON_JONG = [1, 4, 7, 8, 16, 17, 19, 21, 22, 23, 24, 25, 26, 27];
+
+  function composeSyllable(cho, jung, jong) {
+    const c = Math.max(0, Math.min(18, Number(cho) || 0));
+    const j = Math.max(0, Math.min(20, Number(jung) || 0));
+    const f = Math.max(0, Math.min(27, Number(jong) || 0));
+    return String.fromCharCode(0xac00 + (c * 21 + j) * 28 + f);
+  }
+  function decomposeSyllable(ch) {
+    if (!ch || typeof ch !== 'string') return null;
+    const code = ch.charCodeAt(0) - 0xac00;
+    if (code < 0 || code >= 11172) return null;
+    const jong = code % 28;
+    const jung = Math.floor(code / 28) % 21;
+    const cho = Math.floor(code / (28 * 21));
+    return { cho, jung, jong };
+  }
+
+  // Visually / phonetically similar sibling glyphs shown alongside hint targets.
+  const SIMILAR_MAP = {
+    'ㄱ': ['ㄲ', 'ㅋ', 'ㄴ'],
+    'ㄲ': ['ㄱ', 'ㅋ', 'ㄸ'],
+    'ㄴ': ['ㄷ', 'ㄹ', 'ㅌ'],
+    'ㄷ': ['ㄸ', 'ㅌ', 'ㄴ', 'ㄹ'],
+    'ㄸ': ['ㄷ', 'ㅌ', 'ㅃ'],
+    'ㄹ': ['ㄷ', 'ㅌ', 'ㄴ'],
+    'ㅁ': ['ㅂ', 'ㅍ', 'ㅃ'],
+    'ㅂ': ['ㅃ', 'ㅍ', 'ㅁ'],
+    'ㅃ': ['ㅂ', 'ㅍ', 'ㅁ'],
+    'ㅅ': ['ㅆ', 'ㅈ', 'ㅊ'],
+    'ㅆ': ['ㅅ', 'ㅉ', 'ㅈ'],
+    'ㅇ': ['ㅎ', 'ㅁ'],
+    'ㅈ': ['ㅉ', 'ㅊ', 'ㅅ'],
+    'ㅉ': ['ㅈ', 'ㅊ', 'ㅆ'],
+    'ㅊ': ['ㅈ', 'ㅉ', 'ㅅ'],
+    'ㅋ': ['ㄱ', 'ㄲ', 'ㅌ'],
+    'ㅌ': ['ㄷ', 'ㄸ', 'ㄹ', 'ㅋ'],
+    'ㅍ': ['ㅂ', 'ㅃ', 'ㅁ'],
+    'ㅎ': ['ㅇ', 'ㅊ', 'ㅋ'],
+    'ㅏ': ['ㅐ', 'ㅑ', 'ㅓ'],
+    'ㅐ': ['ㅏ', 'ㅔ', 'ㅒ'],
+    'ㅑ': ['ㅏ', 'ㅒ', 'ㅕ'],
+    'ㅒ': ['ㅑ', 'ㅐ', 'ㅖ'],
+    'ㅓ': ['ㅔ', 'ㅕ', 'ㅏ'],
+    'ㅔ': ['ㅓ', 'ㅐ', 'ㅖ'],
+    'ㅕ': ['ㅓ', 'ㅖ', 'ㅑ'],
+    'ㅖ': ['ㅕ', 'ㅔ', 'ㅒ'],
+    'ㅗ': ['ㅘ', 'ㅙ', 'ㅚ', 'ㅛ'],
+    'ㅘ': ['ㅗ', 'ㅙ', 'ㅚ', 'ㅝ'],
+    'ㅙ': ['ㅗ', 'ㅘ', 'ㅚ', 'ㅞ'],
+    'ㅚ': ['ㅗ', 'ㅘ', 'ㅙ', 'ㅟ'],
+    'ㅛ': ['ㅗ', 'ㅠ'],
+    'ㅜ': ['ㅝ', 'ㅞ', 'ㅟ', 'ㅠ'],
+    'ㅝ': ['ㅜ', 'ㅞ', 'ㅟ', 'ㅘ'],
+    'ㅞ': ['ㅜ', 'ㅝ', 'ㅟ', 'ㅙ'],
+    'ㅟ': ['ㅜ', 'ㅝ', 'ㅞ', 'ㅚ'],
+    'ㅠ': ['ㅜ', 'ㅛ'],
+    'ㅡ': ['ㅢ', 'ㅣ', 'ㅗ'],
+    'ㅢ': ['ㅡ', 'ㅣ'],
+    'ㅣ': ['ㅡ', 'ㅢ', 'ㅏ'],
+  };
+
+  function similarOf(ch, opts) {
+    if (!ch) return [];
+    if (SIMILAR_MAP[ch]) return SIMILAR_MAP[ch].slice();
+    const parts = decomposeSyllable(ch);
+    if (!parts) return [];
+    const axis = (opts && opts.axis) || 'cho';
+    if (axis === 'jung') {
+      const base = JUNG_LIST[parts.jung];
+      return (SIMILAR_MAP[base] || []).map((v) => composeSyllable(parts.cho, JUNG_LIST.indexOf(v), parts.jong));
+    }
+    if (axis === 'jong') {
+      const base = JONG_LIST[parts.jong];
+      const peers = base ? (SIMILAR_MAP[base] || []).filter((c) => JONG_LIST.indexOf(c) > 0) : ['ㄱ', 'ㄴ', 'ㅁ'];
+      return peers.map((c) => composeSyllable(parts.cho, parts.jung, JONG_LIST.indexOf(c)));
+    }
+    const base = CHO_LIST[parts.cho];
+    return (SIMILAR_MAP[base] || []).map((c) => composeSyllable(CHO_LIST.indexOf(c), parts.jung, parts.jong));
+  }
+
   root.HANGUL = {
     CONSONANTS,
     VOWELS,
@@ -178,6 +264,11 @@
     DOUBLE_CONSONANTS: doubleCons,
     PLAIN_VOWELS: plainVowels,
     COMPOUND_VOWELS: compoundVowels,
+    CHO_LIST,
+    JUNG_LIST,
+    JONG_LIST,
+    COMMON_JONG,
+    SIMILAR_MAP,
     SETS,
     SET_ORDER,
     ACTS,
@@ -187,6 +278,9 @@
     ordinalOf,
     charsOf,
     dailySeed,
+    composeSyllable,
+    decomposeSyllable,
+    similarOf,
     count: { consonants: CONSONANTS.length, vowels: VOWELS.length, syllables: SYLLABLES.length, jamo: CONSONANTS.length + VOWELS.length },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

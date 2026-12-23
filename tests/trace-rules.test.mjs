@@ -122,7 +122,19 @@ describe('jamo stroke data (필순)', () => {
     expect(kinds('ㄱ')).toEqual(['bentRD']);
     expect(kinds('ㄴ')).toEqual(['bentDR']);
     expect(kinds('ㄷ')).toEqual(['h', 'bentDR']);
-    expect(kinds('ㄹ')).toEqual(['bentRD', 'midRL', 'bentDR']);
+    expect(kinds('ㄹ')).toEqual(['bentRD', 'h', 'bentDR']);
+    // ㄹ middle horizontal stroke runs left-to-right just like pencil handwriting.
+    const rMid = J.glyph('ㄹ').strokes[1];
+    expect(rMid.pts[1][0]).toBeGreaterThan(rMid.pts[0][0]);
+    expect(rMid.pts[1][1]).toBe(rMid.pts[0][1]);
+    // ㅌ vertical side connects cleanly from top bar (y=18) down to bottom.
+    expect(J.glyph('ㅌ').strokes[2].pts[0][1]).toBe(18);
+    // ㅢ puts ㅡ on the left and ㅣ on the right (never a cross).
+    expect(J.glyph('ㅢ').strokes[0].pts[1][0]).toBeLessThan(J.glyph('ㅢ').strokes[1].pts[0][0]);
+    // ㅝ, ㅞ, ㅟ keep ㅜ's bar to the left of the right vertical stem.
+    expect(J.glyph('ㅝ').strokes[0].pts[1][0]).toBeLessThan(J.glyph('ㅝ').strokes[3].pts[0][0]);
+    expect(J.glyph('ㅞ').strokes[0].pts[1][0]).toBeLessThan(J.glyph('ㅞ').strokes[3].pts[0][0]);
+    expect(J.glyph('ㅟ').strokes[0].pts[1][0]).toBeLessThan(J.glyph('ㅟ').strokes[2].pts[0][0]);
     expect(kinds('ㅁ')).toEqual(['v', 'bentRD', 'h']);
     expect(kinds('ㅂ')).toEqual(['v', 'v', 'h', 'h']);
     expect(kinds('ㅅ')).toEqual(['slantL', 'slantR']);
@@ -130,6 +142,12 @@ describe('jamo stroke data (필순)', () => {
     expect(kinds('ㅈ')).toEqual(['bentDL', 'slantR']);
     expect(kinds('ㅊ')).toEqual(['topTick', 'bentDL', 'slantR']);
     expect(kinds('ㅎ')).toEqual(['topTick', 'h', 'circle']);
+    // ㅊ and ㅎ top horizontal strokes always move left-to-right on a flat horizontal line.
+    for (const ch of ['ㅊ', 'ㅎ']) {
+      const top = J.glyph(ch).strokes[0];
+      expect(top.pts[1][0]).toBeGreaterThan(top.pts[0][0]);
+      expect(top.pts[1][1]).toBe(top.pts[0][1]);
+    }
     expect(kinds('ㅏ')).toEqual(['v', 'tickR']);
     expect(kinds('ㅓ')).toEqual(['tickL', 'v']);
     expect(kinds('ㅗ')).toEqual(['tickU', 'h']);
@@ -382,7 +400,7 @@ describe('headless env + tasks (Game-Anything conventions)', () => {
 
   test('counterfactual variants keep observations identical (no hidden future information)', () => {
     const b = newBridge({ ch: 'ㅊ' });
-    b.step({ type: 'trace', event: 'down', x: 60, y: 8 });
+    b.step({ type: 'trace', event: 'down', x: 34, y: 17 });
     const p = R.helpers.pointAt('ㅊ', 0, 0.5);
     b.step({ type: 'trace', event: 'move', x: p.x, y: p.y });
     const [v1, v2] = env.counterfactual(b.state());

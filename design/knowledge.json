@@ -1,7 +1,7 @@
 {
   "version": 1,
   "goal": "이웃의 소리(양옆에 이미 놓인 씨앗 별)를 단서로, 손에 든 자모를 한글 정식 순서의 빈자리에 놓아 가락을 완성한다. 별길 따라쓰기에서는 자모의 필순(쓰는 순서와 방향)대로 손가락으로 획을 따라 그어 별자리를 깨운다.",
-  "player": "한글을 막 배운 학습자(특수교육대상 학생 포함)부터 자모 순서와 필순을 몸으로 되새기고 싶은 성인까지. 같은 관찰을 읽는 RL 에이전트도 함께 플레이한다.",
+  "player": "한글을 막 배운 학습자부터 자모 순서와 필순을 몸으로 되새기고 싶은 성인까지. 같은 관찰을 읽는 RL 에이전트도 함께 플레이한다.",
   "rules": [
     {
       "id": "K1",
@@ -79,7 +79,7 @@
       "source": "초등 국어 교과서 자음자·모음자 쓰는 순서(교과서 손글씨): 마이 가나다 「가나다 획순과 가나다 쓰기」 sandpia.com/my-ganada/ko/stroke-order (2026-12-17 확인), Cerebite 「한글 따라쓰기」 cerebite.com/ko/language-learning/hangul-writing/ (2026-12-17 확인); 한글 맞춤법 자모 순서.",
       "dependsOn": ["K1", "K2"],
       "mechanic": "별길 따라쓰기 네 코스(새벽 홀소리 10 → 여명의 닿소리 14 → 쌍둥이 닿소리 5 → 겹빛 홀소리 11). 반짝이는 시작 별에서 손가락을 대고 점선 별길을 필순대로 따라가면 획이 차례로 빛나고 획마다 오음계 가락이 울린다. '별의 속삭임'이 획 이름·방향을 알려 주고, '시범 보기'가 별 혜성으로 한 획을 그어 보여 주는 최소 촉진 발판이 된다.",
-      "verification": "game/data/jamo-strokes.js의 40자 strokes.kind 순서(예: ㄱ=[bentRD], ㄹ=[bentRD,midRL,bentDR], ㅁ=[v,bentRD,h], ㅏ=[v,tickR], ㅓ=[tickL,v], ㅇ 시작점 상단·반시계)와 tests/trace-rules.test.mjs의 'textbook stroke counts and stroke-order families', 'every one of the 40 jamo can be traced cleanly to 3 stars'가 검증한다. tests/e2e.mjs 시나리오 9~11은 실제 마우스·CDP 터치 드래그로 ㅏ·ㅑ·ㅎ·ㄹ·10 홀소리를 완주한다."
+      "verification": "game/data/jamo-strokes.js의 40자 strokes.kind 순서(예: ㄱ=[bentRD], ㄹ=[bentRD,h,bentDR] 가운데 가로획 좌→우, ㅊ·ㅎ 첫 가로획 좌→우, ㅁ=[v,bentRD,h], ㅏ=[v,tickR], ㅓ=[tickL,v], ㅇ 시작점 상단·반시계, ㅢ 좌ㅡ·우ㅣ)와 tests/trace-rules.test.mjs의 'textbook stroke counts and stroke-order families', 'every one of the 40 jamo can be traced cleanly to 3 stars'가 검증한다. tests/e2e.mjs 시나리오 9~11은 실제 마우스·CDP 터치 드래그로 ㅏ·ㅑ·ㅎ·ㄹ·10 홀소리를 완주한다."
     }
   ]
 }

@@ -137,13 +137,14 @@ console.log('Scenario 1: story flow, result, unlock-free progression, persistenc
   await page.click('#btn-hint');
   await page.waitForTimeout(160);
   const s1 = await state(page);
-  check(s1.hints === s0.hints + 1 && s1.hintsLeft === 3, 'hint consumes one of four whispers');
-  check(s1.hintLevel === 1 && s1.hintIndex === null, 'first hint is gentle tier and hides the seat');
+  check(s1.hints === s0.hints + 1 && s1.hintsLeft === 4, 'hint consumes one of five whispers');
+  check(s1.hintLevel === 1 && s1.hintIndex === null, 'first hint is very easy tier and hides the seat');
   check(s1.score === Math.max(0, s0.score - 150), 'hint costs 150 light');
   check(await page.isVisible('#hint-panel'), 'hint panel visible');
-  check((await page.textContent('#hint-badge')).includes('1 / 4'), 'hint badge shows tier 1 / 4');
-  check((await page.locator('.socket.hinted').count()) === 0, 'gentle hint does not mark a socket');
-  check((await page.textContent('#hint-msg')).includes('홑닿소리'), 'tier 1 names the letter kind');
+  check((await page.textContent('#hint-badge')).includes('1 / 5'), 'hint badge shows tier 1 / 5');
+  check((await page.locator('.socket.hinted').count()) === 0, 'easy hint does not mark a socket');
+  check((await page.textContent('#hint-msg')).includes('조각') && (await page.textContent('#hint-msg')).includes('★'), 'tier 1 shows a tiny letter piece with ★');
+  check((await page.locator('#hint-visual .hint-strip .hint-chip').count()) === 3, 'tier 1 visual shows a 3-letter piece');
   const ttsAfterHint = await page.evaluate(() => window.__garakTTS.last && window.__garakTTS.last.text);
   check(!!ttsAfterHint && ttsAfterHint.includes('1단계'), 'Chrome TTS receives the hint text');
   // keyboard cursor + Enter
@@ -279,7 +280,7 @@ console.log('Scenario 4: daily mode (3 verses, share, save badge)');
     if (v < 2) {
       await page.waitForFunction((n) => window.__GA__.state().verseIndex === n, v + 1, { timeout: 3000 });
       s = await state(page);
-      check(s.placed === 0 && s.hintsLeft === 4, 'next daily verse starts clean with 4 whispers');
+      check(s.placed === 0 && s.hintsLeft === 5, 'next daily verse starts clean with 5 whispers');
     }
   }
   await page.waitForSelector('.modal .m-title', { timeout: 4000 });
@@ -375,7 +376,7 @@ console.log('Scenario 6: home locale toggle & how-to');
   await page.click('#btn-locale');
   await page.waitForTimeout(300);
   check((await page.textContent('.menu-card[data-go="story"] .menu-title')) === 'Story', 'home locale toggle switches to English');
-  check((await page.locator('.menu-card').count()) === 7, 'home menu has seven cards including tracing and accessibility');
+  check((await page.locator('.menu-card').count()) === 8, 'home menu has eight cards including tracing, tile sorting and accessibility');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(overflow <= 1, 'home en: no horizontal overflow');
   await page.click('.menu-card[data-go="a11y"]');
@@ -399,7 +400,7 @@ console.log('Scenario 6: home locale toggle & how-to');
 }
 
 // ---------------------------------------------------------------------------
-console.log('Scenario 7: four-tier hint ladder, Chrome TTS, accessibility settings');
+console.log('Scenario 7: five-tier easy hint ladder, Chrome TTS, accessibility settings');
 {
   const { ctx, page, errors } = await newPage({ width: 1440, height: 900 }, '?lang=ko&start=story:1:0&go=1&seed=7');
   await page.waitForTimeout(350);
@@ -410,27 +411,40 @@ console.log('Scenario 7: four-tier hint ladder, Chrome TTS, accessibility settin
   });
   check(await page.evaluate(() => !!(window.__garakTTS && window.__garakTTS.supported)), 'Chrome speechSynthesis narrator is supported');
   const texts = [];
-  for (let lvl = 1; lvl <= 4; lvl++) {
+  for (let lvl = 1; lvl <= 5; lvl++) {
     await page.click('#btn-hint');
     await page.waitForTimeout(160);
     const s = await state(page);
     texts.push((await page.textContent('#hint-msg')).trim());
-    check(s.hintLevel === lvl && s.hints === lvl && s.hintsLeft === 4 - lvl, `hint tier ${lvl} advances the ladder and spends one whisper`);
+    check(s.hintLevel === lvl && s.hints === lvl && s.hintsLeft === 5 - lvl, `hint tier ${lvl} advances the ladder and spends one whisper`);
     check(s.score === Math.max(0, S0.score - 150 * lvl), `hint tier ${lvl} costs 150 light`);
-    check((await page.textContent('#hint-badge')).includes(`${lvl} / 4`), `hint card badge shows ${lvl} / 4`);
-    check((await page.locator('.socket.hinted').count()) === (lvl === 4 ? 1 : 0), `tier ${lvl} ${lvl === 4 ? 'marks' : 'does not mark'} a socket`);
-    if (lvl === 4) check(Number(await page.getAttribute('.socket.hinted', 'data-index')) === correct && s.hintIndex === correct, 'tier 4 marks the correct socket');
+    check((await page.textContent('#hint-badge')).includes(`${lvl} / 5`), `hint card badge shows ${lvl} / 5`);
+    check((await page.locator('.socket.hinted').count()) === (lvl === 5 ? 1 : 0), `tier ${lvl} ${lvl === 5 ? 'marks' : 'does not mark'} a socket`);
+    if (lvl === 5) check(Number(await page.getAttribute('.socket.hinted', 'data-index')) === correct && s.hintIndex === correct, 'tier 5 marks the correct socket');
     else check(s.hintIndex === null, `tier ${lvl} keeps hintIndex hidden`);
-    if (lvl === 3) check((await page.locator('.socket.hint-zone').count()) >= 1, 'tier 3 highlights the empty-seat zone');
-    if (lvl < 3) check((await page.locator('.socket.hint-zone').count()) === 0, `tier ${lvl} does not highlight the zone`);
+    if (lvl === 4) check((await page.locator('.socket.hint-zone').count()) >= 1, 'tier 4 highlights the empty-seat zone');
+    if (lvl !== 4) check((await page.locator('.socket.hint-zone').count()) === 0, `tier ${lvl} does not highlight the zone`);
+    if (lvl <= 2) {
+      const chips = await page.locator('#hint-visual .hint-strip .hint-chip').count();
+      check(chips === (lvl === 1 ? 3 : 5), `tier ${lvl} shows a ${lvl === 1 ? 3 : 5}-letter piece`);
+      check((await page.locator('#hint-visual .hint-chip.is-target').count()) === 1, `tier ${lvl} marks the target in the piece with ★`);
+    } else if (lvl === 3) {
+      check((await page.locator('#hint-visual .hint-sequence .hint-chip').count()) === S0.order.length, 'tier 3 shows the whole consonant/vowel order');
+      check((await page.locator('#hint-visual .hint-chip.is-target').count()) === 1, 'tier 3 marks the target in the full order');
+    } else {
+      check((await page.locator('#hint-visual .hint-chip').count()) === 0, `tier ${lvl} hides the letter strip`);
+    }
     const spoken = await page.evaluate(() => window.__garakTTS.last && window.__garakTTS.last.text);
     const tierLabel = (await page.textContent('#hint-tier')).trim();
     check(!!spoken && spoken.includes(`${lvl}단계`) && spoken.includes(tierLabel), `Chrome TTS reads tier ${lvl} with its label`);
   }
-  check(new Set(texts).size === 4, 'each hint tier gives different guidance');
-  check(texts[0].includes('홑닿소리') && texts[1].includes('번째') && texts[2].includes('빈자리') && texts[3].includes('정답 자리'), 'hints progress from kind → order → zone → answer');
-  check(await page.isDisabled('#btn-hint'), 'hint button disables after the fourth tier');
-  check((await page.getAttribute('#btn-hint', 'data-hint-level')) === '4', 'hint button exposes the tier level');
+  check(new Set(texts).size === 5, 'each hint tier gives different guidance');
+  check(
+    texts[0].includes('조각') && texts[1].includes('조각') && texts[2].includes('전체 순서') && texts[3].includes('점선') && texts[4].includes('여기에 놓으세요'),
+    'very easy hints progress: tiny piece → wider piece → whole order → dashed zone → answer'
+  );
+  check(await page.isDisabled('#btn-hint'), 'hint button disables after the fifth tier');
+  check((await page.getAttribute('#btn-hint', 'data-hint-level')) === '5', 'hint button exposes the tier level');
   // replay last voice
   const histBefore = await page.evaluate(() => window.__garakTTS.history.length);
   await page.click('#btn-replay');
@@ -449,7 +463,8 @@ console.log('Scenario 7: four-tier hint ladder, Chrome TTS, accessibility settin
   await page.waitForSelector('.a11y-modal');
   await page.waitForTimeout(350);
   check((await page.textContent('.a11y-modal .m-title')).includes('읽어주기'), 'accessibility modal opens from the HUD');
-  check((await page.locator('.a11y-steps li').count()) === 4, 'accessibility modal explains the four hint tiers');
+  check((await page.locator('.a11y-steps li').count()) === 5, 'accessibility modal explains the five hint tiers');
+  check(!(await page.textContent('.a11y-modal')).includes('특수교육'), 'settings modal avoids special-education wording');
   const sizes = await page.evaluate(() => {
     const sel = ['.a11y-switch', '.a11y-modal .seg-btn', '.a11y-select', '.a11y-modal [data-a11y="preview"]', '.a11y-modal .m-close'];
     return sel.map((s) => {
@@ -543,9 +558,10 @@ console.log('Scenario 8: English hints, compound visuals, phone large text & con
   await page.click('#btn-hint');
   await page.waitForTimeout(160);
   const msgEn = (await page.textContent('#hint-msg')).trim();
-  check(msgEn.includes('Blended vowel') && msgEn.includes('made from'), 'English tier 2 explains the compound vowel');
-  check((await page.textContent('#hint-tier')).trim() === 'Step-by-step hint', 'English tier label is localized');
-  check((await page.locator('.socket.hint-rel').count()) >= 1, 'tier 2 highlights the root vowels on the board');
+  check(msgEn.includes('piece') && msgEn.includes('★'), 'English tier 2 shows the wider letter piece');
+  check((await page.textContent('#hint-tier')).trim() === 'A bit more', 'English tier label is localized');
+  check((await page.locator('#hint-visual .hint-strip .hint-chip').count()) === 5, 'English tier 2 visual shows a 5-letter piece');
+  check((await page.locator('.socket.hint-rel').count()) >= 1, 'tier 2 links the piece letters on the board');
   const ttsEn = await page.evaluate(() => window.__garakTTS.last);
   check(!!ttsEn && ttsEn.lang === 'en-US' && /Hint 2/.test(ttsEn.text), 'English hints are spoken with en-US');
   await ctx.close();
@@ -574,7 +590,10 @@ console.log('Scenario 8: English hints, compound visuals, phone large text & con
     return {
       left: r.left,
       right: r.right,
+      top: r.top,
+      bottom: r.bottom,
       w: window.innerWidth,
+      h: window.innerHeight,
       level: panel.dataset.level,
       cls: panel.className,
       fs: parseFloat(getComputedStyle(document.querySelector('#hint-msg')).fontSize),
@@ -582,7 +601,7 @@ console.log('Scenario 8: English hints, compound visuals, phone large text & con
     };
   });
   check(fit.cls.includes('show') && fit.level === '2', 'phone hint panel shows tier 2');
-  check(fit.left >= -1 && fit.right <= fit.w + 1, 'phone hint panel stays inside the viewport');
+  check(fit.left >= -1 && fit.right <= fit.w + 1 && fit.top >= -1 && fit.bottom <= fit.h + 1, 'phone hint panel stays inside the viewport');
   check(fit.fs >= 22, `phone hint text scales up (${Math.round(fit.fs)}px)`);
   check(fit.ow <= 1, 'phone xlarge play screen has no horizontal overflow');
   check(e2.length === 0, 'no console errors in scenario 8' + (e2.length ? ': ' + e2.join(' | ') : ''));
@@ -876,11 +895,11 @@ console.log('Scenario 10: 별길 따라쓰기 — tablet/phone touch tracing, pa
   await pp.waitForTimeout(500);
   const pgeo = await pp.evaluate(() => {
     const cv = document.getElementById('trace-canvas').getBoundingClientRect();
-    const controls = Array.from(document.querySelectorAll('.trace-controls .btn')).map((el) => {
+    const controls = Array.from(document.querySelectorAll('#screen-trace .trace-controls .btn')).map((el) => {
       const r = el.getBoundingClientRect();
       return { id: el.id, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) };
     });
-    const tools = Array.from(document.querySelectorAll('.trace-top-tools > *')).filter((el) => getComputedStyle(el).display !== 'none').map((el) => {
+    const tools = Array.from(document.querySelectorAll('#screen-trace .trace-top-tools > *')).filter((el) => getComputedStyle(el).display !== 'none').map((el) => {
       const r = el.getBoundingClientRect();
       return { r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) };
     });

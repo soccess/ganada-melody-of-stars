@@ -150,6 +150,8 @@
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.5l5 5 10-11"/></svg>',
     quill: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M20.2 3.8c-5.2.4-9.6 2.7-12.4 6.2-1.6 2-2.6 4.4-3.1 7.3 2.9-.5 5.3-1.5 7.3-3.1 3.5-2.8 5.8-7.2 8.2-10.4zM4.6 19.4c2.6-3.6 5.4-6.5 8.8-9.2M13.4 10.2l2.6 2.6"/></svg>',
     undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 5v5.5H10M5 10.3A8 8 0 1112 20"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3 7h4l10 10h4M17 7h4M3 17h4l3-3M14 10l3-3M19 5l2 2-2 2M19 15l2 2-2 2"/></svg>',
+    tiles: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4.5" width="7" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="6.5" rx="1.6" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.8"/></svg>',
   };
 
   Garak.dom = {

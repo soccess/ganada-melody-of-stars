@@ -562,16 +562,18 @@
   // ---------------------------------------------------------------------------
   // Bridge: window.__GA_TRACE__ v1-shaped API (same conventions as __GA__)
   // ---------------------------------------------------------------------------
-  function mulberry(seed) {
-    let s = (seed >>> 0) || 1;
-    return function () {
-      s = (s + 0x6d2b79f5) >>> 0;
-      let t = s;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+  const mulberry = (root.Garak && root.Garak.core && root.Garak.core.mulberry)
+    ? root.Garak.core.mulberry
+    : function (seed) {
+        let s = (seed >>> 0) || 1;
+        return function () {
+          s = (s + 0x6d2b79f5) >>> 0;
+          let t = s;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      };
   function rngFrom(fn) {
     return { next: fn, int: (lo, hi) => lo + Math.floor(fn() * (hi - lo + 1)), pick: (arr) => arr[Math.floor(fn() * arr.length)], chance: (p) => fn() < p };
   }

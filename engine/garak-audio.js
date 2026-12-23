@@ -610,7 +610,8 @@
             } else if (kind === 'spark') {
               const i = clamp(d.ordinal || 0, 0, 8);
               const midi = cfg.root + 24 + penta[i % 5] + 12 * Math.floor(i / 5);
-              this._bell(midiToFreq(midi), now, 0.028, 0.5, this.sfxBus);
+              this._bell(midiToFreq(midi), now, 0.068, 0.28, this.sfxBus);
+              this._noise(now, 0.024, 0.055, 3600 + i * 280, 'bandpass');
             } else if (kind === 'start') {
               this._sfxTone(cfg.root + 19, 0, 0.04, 0.22, 'sine');
               this._noise(now, 0.022, 0.09, 4200, 'bandpass');
@@ -618,6 +619,13 @@
               // Soft, low and never harsh: a gentle "over here" cue, not a buzzer.
               this._sfxTone(cfg.root - 5, 0, 0.06, 0.2, 'triangle');
               this._sfxTone(cfg.root - 8, 0.12, 0.05, 0.24, 'triangle');
+            } else if (kind === 'mid') {
+              const midi = cfg.root + 19;
+              this._bell(midiToFreq(midi), now, 0.1, 0.65, this.sfxBus);
+            } else if (kind === 'off') {
+              // Very gentle muted tap so drifting off-path is audible without startling.
+              this._sfxTone(cfg.root - 10, 0, 0.042, 0.1, 'sine');
+              this._noise(now, 0.018, 0.055, 620, 'lowpass');
             } else if (kind === 'done') {
               const stars = clamp(d.stars || 1, 1, 3);
               const notes = 3 + stars * 2;
@@ -681,6 +689,22 @@
     }
     traceSpark(i) {
       this.sfx('trace', { kind: 'spark', ordinal: i });
+    }
+    traceMid() {
+      this.sfx('trace', { kind: 'mid' });
+    }
+    traceOff() {
+      this.sfx('trace', { kind: 'off' });
+    }
+    sortPick(i) {
+      this.sfx('place', { ordinal: i, combo: 0 });
+    }
+    sortReturn() {
+      this.sfx('back');
+    }
+    sortCheck(ok) {
+      if (ok) this.sfx('clear', { big: true });
+      else this.sfx('trace', { kind: 'nudge' });
     }
     traceNudge() {
       this.sfx('trace', { kind: 'nudge' });

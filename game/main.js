@@ -17,109 +17,10 @@
   let CALM = FAST || !!(motionQuery && motionQuery.matches);
 
   // ---------------------------------------------------------------------------
-  // Visual themes (sky palette + fx palette + music theme id matches the key)
+  // Visual themes + persistent save (shared config module: game/themes.js)
   // ---------------------------------------------------------------------------
-  const THEMES = {
-    dawn: {
-      skyTop: '#070a24', skyMid: '#2b2158', skyBottom: '#8a3f56', glow: '#ffb36b', glowY: 0.72,
-      nebulaA: '#6d4bff', nebulaB: '#ff6f91', mountainFar: '#2a1f52', mountainMid: '#1a1438', mountainNear: '#0b0820',
-      star: '#fff6e0', ring: '#ffd9a0', auroraA: '#5cf2c8', auroraB: '#9a7bff', mote: '#ffd9a0', aurora: 0.22,
-      fx: { colors: ['#ffd98a', '#ffb36b', '#fff3d0', '#ff9d7a'], ring: '#ffd98a' },
-    },
-    jade: {
-      skyTop: '#031c26', skyMid: '#0c4149', skyBottom: '#1f6b63', glow: '#8fe6c4', glowY: 0.7,
-      nebulaA: '#18c2a0', nebulaB: '#3f7bff', mountainFar: '#0c3a3f', mountainMid: '#082b31', mountainNear: '#03161d',
-      star: '#f2fff8', ring: '#c9ffe8', auroraA: '#6cf7c8', auroraB: '#58a6ff', mote: '#b9ffe6', aurora: 0.34,
-      fx: { colors: ['#a8f2d4', '#ffe29a', '#ffffff', '#6fd8ff'], ring: '#a8f2d4' },
-    },
-    violet: {
-      skyTop: '#0c0424', skyMid: '#31125f', skyBottom: '#6b2b8f', glow: '#c86bff', glowY: 0.7,
-      nebulaA: '#8b3dff', nebulaB: '#ff4fd8', mountainFar: '#241048', mountainMid: '#180a33', mountainNear: '#0a0420',
-      star: '#fbf0ff', ring: '#e6c2ff', auroraA: '#c58bff', auroraB: '#66e6ff', mote: '#e7c6ff', aurora: 0.3,
-      fx: { colors: ['#e0bcff', '#8bf3ff', '#ffffff', '#ff9bea'], ring: '#e0bcff' },
-    },
-    sunset: {
-      skyTop: '#140720', skyMid: '#58163e', skyBottom: '#a63d3e', glow: '#ffb35c', glowY: 0.72,
-      nebulaA: '#ff5e62', nebulaB: '#a23dff', mountainFar: '#3a1230', mountainMid: '#260c24', mountainNear: '#120616',
-      star: '#fff1e0', ring: '#ffd5a6', auroraA: '#ff9a76', auroraB: '#c58bff', mote: '#ffc89a', aurora: 0.24,
-      fx: { colors: ['#ffd08a', '#ff8fa8', '#fff3d6', '#ffb36b'], ring: '#ffd08a' },
-    },
-    aurora: {
-      skyTop: '#020818', skyMid: '#0a1b45', skyBottom: '#13406b', glow: '#8fdcff', glowY: 0.68,
-      nebulaA: '#2fe6c8', nebulaB: '#7a5cff', mountainFar: '#0a1838', mountainMid: '#07112a', mountainNear: '#03081a',
-      star: '#f0fbff', ring: '#a9e8ff', auroraA: '#57f0c4', auroraB: '#a07cff', mote: '#b8f4ff', aurora: 0.62,
-      fx: { colors: ['#9af3da', '#c9b0ff', '#ffffff', '#7fe3ff'], ring: '#9af3da' },
-    },
-    gold: {
-      skyTop: '#050822', skyMid: '#182457', skyBottom: '#3c3c78', glow: '#ffcf7a', glowY: 0.72,
-      nebulaA: '#ffd36e', nebulaB: '#7a8cff', mountainFar: '#1b1f4a', mountainMid: '#11143a', mountainNear: '#070920',
-      star: '#fffbea', ring: '#ffe6b0', auroraA: '#7ef0d0', auroraB: '#ffd98a', mote: '#ffe6b0', aurora: 0.42,
-      fx: { colors: ['#ffe49a', '#a9e8ff', '#ffffff', '#ffd08a'], ring: '#ffe49a' },
-    },
-  };
-  const THEME_FOR_SET = { 'cons-plain': 'dawn', 'vowels-plain': 'jade', 'cons-all': 'violet', 'vowels-all': 'sunset', 'jamo-40': 'aurora', syllables: 'gold' };
-  const themeForSet = (setId) => THEME_FOR_SET[setId] || 'dawn';
-
-  // ---------------------------------------------------------------------------
-  // Persistent save
-  // ---------------------------------------------------------------------------
-  const SAVE_KEY = 'garak.save.v1';
+  const { THEMES, themeForSet, SAVE_KEY, normalizeSave, freshSeed } = Garak.config;
   const store = new Garak.Store(SAVE_KEY);
-  const DEFAULT_SAVE = {
-    version: 1,
-    settings: {
-      locale: null,
-      music: true,
-      sfx: true,
-      muted: false,
-      guide: false,
-      // special-education support (persisted on this device)
-      tts: true,
-      autoRead: true,
-      ttsRate: 0.9,
-      ttsVoice: null,
-      textSize: 'normal',
-      contrast: 'normal',
-      calm: false,
-      traceGuide: true,
-    },
-    story: {},
-    bestEndless: 0,
-    bestEndlessVerses: 0,
-    daily: {},
-    // 별길 따라쓰기 — per-jamo best stars/points (40 jamo)
-    trace: { glyphs: {}, plays: 0, bestStreak: 0 },
-    seenHowto: false,
-    stats: { plays: 0, mistakes: 0, hints: 0 },
-  };
-  function normalizeSave(raw) {
-    const out = JSON.parse(JSON.stringify(DEFAULT_SAVE));
-    if (!raw || typeof raw !== 'object') return out;
-    out.settings = Object.assign(out.settings, raw.settings || {});
-    out.story = raw.story && typeof raw.story === 'object' ? raw.story : {};
-    out.daily = raw.daily && typeof raw.daily === 'object' ? raw.daily : {};
-    out.bestEndless = Number(raw.bestEndless) || 0;
-    out.bestEndlessVerses = Number(raw.bestEndlessVerses) || 0;
-    if (raw.trace && typeof raw.trace === 'object') {
-      out.trace.plays = Number(raw.trace.plays) || 0;
-      out.trace.bestStreak = Number(raw.trace.bestStreak) || 0;
-      const glyphsIn = raw.trace.glyphs && typeof raw.trace.glyphs === 'object' ? raw.trace.glyphs : {};
-      const J = root.JAMO_STROKES;
-      for (const ch of Object.keys(glyphsIn)) {
-        if (J && !J.glyph(ch)) continue;
-        const g = glyphsIn[ch] || {};
-        out.trace.glyphs[ch] = {
-          stars: clamp(Math.round(Number(g.stars) || 0), 0, 3),
-          best: Math.max(0, Math.round(Number(g.best) || 0)),
-          bestAcc: clamp(Number(g.bestAcc) || 0, 0, 1),
-          plays: Math.max(0, Math.round(Number(g.plays) || 0)),
-        };
-      }
-    }
-    out.seenHowto = !!raw.seenHowto;
-    out.stats = Object.assign(out.stats, raw.stats || {});
-    return out;
-  }
   let save = normalizeSave(store.load());
   function persist() {
     save.settings.guide = view.practice.guide;
@@ -158,7 +59,7 @@
   const coachEl = $('#coach');
 
   // ---------------------------------------------------------------------------
-  // Chrome TTS narrator + special-education display settings
+  // Chrome TTS narrator + display support settings
   // ---------------------------------------------------------------------------
   const tts = new Garak.TTS({
     enabled: save.settings.tts !== false,
@@ -230,8 +131,7 @@
   // Bridge (rules + __GA__ API)
   // ---------------------------------------------------------------------------
   const bridge = Garak.createBridge(RULES);
-  const t0 = Date.now();
-  bridge.reset({ seed: (t0 % 1000000) + 1, scenario: { mode: 'story', act: 1, wave: 0 } });
+  bridge.reset({ seed: freshSeed(), scenario: { mode: 'story', act: 1, wave: 0 } });
 
   // ---------------------------------------------------------------------------
   // View state
@@ -402,7 +302,11 @@
     const tier = t('hint.tier.' + lvl);
     const edgeL = t('hint.firstStar');
     const edgeR = t('hint.lastStar');
+    const starGlyph = t('hint.star');
+    const starSpoken = t('hint.starSpoken');
     const joinFrom = (arr, fn) => (arr || []).map(fn).join(t('hint.and'));
+    const chunkDisplay = (d.chunk || []).map((it) => (it.target ? starGlyph : it.ch)).join(t('hint.dot'));
+    const chunkSpeech = (d.chunk || []).map((it) => (it.target ? starSpoken : speechOf(it.ch))).join(t('hint.sep'));
     const display = {
       chName: displayNameOf(d.ch),
       total: String(d.total),
@@ -416,6 +320,8 @@
       base: d.from && d.from[0] ? d.from[0] : '',
       root: d.from && d.from[0] ? d.from[0] : '',
       from: joinFrom(d.from, (c) => c),
+      chunk: chunkDisplay,
+      star: starGlyph,
     };
     const speech = {
       chName: speechOf(d.ch),
@@ -430,24 +336,53 @@
       base: d.from && d.from[0] ? speechOf(d.from[0]) : '',
       root: d.from && d.from[0] ? speechOf(d.from[0]) : '',
       from: joinFrom(d.from, speechOf),
+      chunk: chunkSpeech,
+      star: starSpoken,
     };
     let key;
-    if (lvl === 1) {
-      if (d.group === 'syllable') key = 'hint.l1.syllable';
-      else if (d.group === 'consonant') key = d.kind === 'double' ? 'hint.l1.consDouble' : 'hint.l1.consPlain';
-      else key = d.kind === 'compound' ? 'hint.l1.vowelCompound' : 'hint.l1.vowelPlain';
-    } else if (lvl === 2) {
-      if (d.group === 'syllable') key = 'hint.l2.syllable';
-      else if (d.group === 'consonant') key = d.kind === 'double' ? 'hint.l2.double' : 'hint.l2.plain';
-      else key = d.kind === 'compound' ? 'hint.l2.compound' : 'hint.l2.plain';
-    } else if (lvl === 3) {
-      key = 'hint.l3.text';
-    } else {
-      key = 'hint.l4.text';
-    }
+    if (lvl === 1) key = 'hint.l1.text';
+    else if (lvl === 2) key = 'hint.l2.text';
+    else if (lvl === 3) key = 'hint.l3.text';
+    else if (lvl === 4) key = 'hint.l4.text';
+    else key = 'hint.l5.text';
     const text = t(key, display);
     const ttsText = t('hint.ttsLabel', { level: lvl, tier }) + ' ' + t(key, speech);
     return Object.assign({}, d, { tier, key, text, ttsText });
+  }
+  function hintChipHtml(it, small) {
+    const cls = 'hint-chip' + (small ? ' small' : '') + (it.target ? ' is-target' : '');
+    return `<span class="${cls}"><b>${esc(it.ch)}</b>${it.target ? `<i aria-hidden="true">★</i>` : ''}</span>`;
+  }
+  function hintSimilarHtml(h) {
+    if (!h || !h.similar || !h.similar.length) return '';
+    const chips = [`<span class="sim-chip is-target"><b>${esc(h.ch)}</b><i aria-hidden="true">★</i></span>`]
+      .concat(h.similar.map((it) => `<span class="sim-chip${it.inSet ? ' in-set' : ''}"><b>${esc(it.ch)}</b></span>`))
+      .join('<span class="hint-dot" aria-hidden="true">·</span>');
+    return `<div class="hint-similar"><span class="hint-similar-label">${esc(t('hint.similarLabel'))}</span><div class="hint-similar-chips">${chips}</div></div>`;
+  }
+  function hintVisualHtml(h) {
+    if (!h || h.level >= 4) return '';
+    const sim = hintSimilarHtml(h);
+    if (h.level <= 2 && h.chunk && h.chunk.length) {
+      const chips = h.chunk.map((it) => hintChipHtml(it, false)).join('<span class="hint-arrow" aria-hidden="true">›</span>');
+      return `<div class="hint-strip" data-level="${h.level}" data-count="${h.chunk.length}">${chips}</div>${sim}`;
+    }
+    if (h.level === 3 && h.full && h.full.length) {
+      const ranges = h.ranges && h.ranges.length ? h.ranges : [{ start: 0, end: h.full.length, labelKey: null }];
+      let html = '<div class="hint-sequence" data-count="' + h.full.length + '">';
+      ranges.forEach((r) => {
+        let row = '';
+        for (let i = r.start; i < r.end; i++) {
+          const it = h.full[i];
+          if (it) row += hintChipHtml(it, true);
+        }
+        const label = r.labelKey ? `<span class="hint-seq-label">${esc(t(r.labelKey))}</span>` : '';
+        html += `<div class="hint-seq-row">${label}<div class="hint-seq-chips">${row}</div></div>`;
+      });
+      html += '</div>' + sim;
+      return html;
+    }
+    return '';
   }
   function updateHintDots(level) {
     $$('#hint-dots i').forEach((dot, i) => dot.classList.toggle('on', i < level));
@@ -461,13 +396,19 @@
     const badge = $('#hint-badge');
     const tierEl = $('#hint-tier');
     const msg = $('#hint-msg');
+    const visual = $('#hint-visual');
     if (badge) badge.textContent = t('hint.badge', { level: h.level, max: h.maxLevel });
     if (tierEl) tierEl.textContent = h.tier;
     if (msg) msg.textContent = h.text;
+    if (visual) {
+      const vh = hintVisualHtml(h);
+      visual.innerHTML = vh;
+      visual.hidden = !vh;
+    }
     panel.dataset.level = String(h.level);
     updateHintDots(h.level);
     panel.classList.add('show');
-    activeTileEl.classList.toggle('hinting', h.level >= 2);
+    activeTileEl.classList.toggle('hinting', h.level >= 1);
     if (o.speak) speakText(h.ttsText, { interrupt: true });
   }
   function clearHint() {
@@ -476,6 +417,11 @@
     if (panel) {
       panel.classList.remove('show');
       delete panel.dataset.level;
+    }
+    const visual = $('#hint-visual');
+    if (visual) {
+      visual.innerHTML = '';
+      visual.hidden = true;
     }
     activeTileEl.classList.remove('hinting');
   }
@@ -514,6 +460,7 @@
       return { theme: currentTheme, level: 1 };
     }
     if (view.screen === 'trace') return { theme: traceView.theme(), level: 1 };
+    if (view.screen === 'sort' && sortView) return { theme: sortView.theme(), level: 1 };
     if (view.screen === 'story') return { theme: 'aurora', level: 1 };
     if (view.screen === 'practice') return { theme: themeForSet(view.practice.setId), level: 1 };
     return { theme: 'dawn', level: 1 };
@@ -668,6 +615,13 @@
       else if (ts.done > 0) tb.innerHTML = `${ICONS.star} ${ts.stars}/${ts.max}`;
       else tb.innerHTML = '';
     }
+    if (sortView) {
+      const ss = sortView.summary();
+      const sc = $('#home-sort-cta');
+      if (sc) sc.textContent = t(ss.cleared > 0 ? 'menu.sort.continue' : 'menu.sort.cta');
+      const sob = $('#home-sort-badge');
+      if (sob) sob.innerHTML = ss.cleared > 0 ? `${ICONS.star} ${ss.stars} · ${esc(t('menu.sort.badge', { n: ss.cleared }))}` : '';
+    }
     const ll = $('#btn-locale-label');
     if (ll) ll.textContent = i18n.locale === 'ko' ? '한국어' : 'English';
     const fv = $('#foot-engine-version');
@@ -691,6 +645,9 @@
     } else if (go === 'trace') {
       audio.click();
       showScreen('trace');
+    } else if (go === 'sort') {
+      audio.click();
+      showScreen('sort');
     } else if (go === 'chart') {
       audio.click();
       showChartModal();
@@ -709,6 +666,7 @@
       clearHint();
     }
     if (view.screen === 'trace' && name !== 'trace') traceView.leave();
+    if (view.screen === 'sort' && name !== 'sort' && sortView) sortView.leave();
     if (name !== 'play') {
       if (view.resultTimer) {
         clearTimeout(view.resultTimer);
@@ -751,6 +709,10 @@
       view.mode = 'trace';
       app.dataset.mode = 'trace';
       traceView.enter(arg);
+    } else if (name === 'sort' && sortView) {
+      view.mode = 'sort';
+      app.dataset.mode = 'sort';
+      sortView.enter(arg);
     }
     syncAudio();
   }
@@ -1081,9 +1043,14 @@
     const playing = bridge.status() === 'playing';
     const canUse = playing && !view.introOpen;
     const hint = S.hintLevel > 0 ? RULES.helpers.hintFor(S, S.hintLevel) : null;
-    const rel = hint && hint.from ? new Set(hint.from) : null;
-    const zone = hint && hint.level === 3 ? new Set(hint.zone) : null;
-    activeTileEl.classList.toggle('hinting', !!hint && hint.level >= 2);
+    const relSet = new Set();
+    if (hint) {
+      if (hint.from) hint.from.forEach((ch) => relSet.add(ch));
+      if (hint.level <= 2 && hint.chunk) hint.chunk.forEach((it) => { if (!it.target) relSet.add(it.ch); });
+    }
+    const rel = relSet.size ? relSet : null;
+    const zone = hint && hint.level === 4 ? new Set(hint.zone) : null;
+    activeTileEl.classList.toggle('hinting', !!hint && hint.level >= 1);
     for (let i = 0; i < S.sockets.length; i++) {
       const el = view.socketEls[i];
       if (!el) continue;
@@ -1848,7 +1815,7 @@
         } else if (a === 'share') {
           const text = t('result.shareText', { date: fmtDate(result.date), stars: totalStars, maxStars: 9, score: formatNumber(result.score) });
           Promise.resolve(copyText(text)).then((ok) => {
-            toast(ok ? t('result.shareCopied') : t('result.shareCopied'));
+            toast(ok ? t('result.shareCopied') : t('result.shareFailed'));
             if (ok) audio.click();
           });
         }
@@ -1872,7 +1839,7 @@
     view.paused = false;
     app.dataset.paused = 'false';
     engine.resume();
-    const seed = o.seed != null ? o.seed >>> 0 : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 1;
+    const seed = o.seed != null ? o.seed >>> 0 : freshSeed();
     view.currentDescriptor = JSON.parse(JSON.stringify(descriptor));
     view.introOpen = o.intro !== false;
     view.playing = true;
@@ -2193,7 +2160,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Special-education support settings (Chrome TTS, text size, contrast, calm)
+  // Reading & display support settings (Chrome TTS, text size, contrast, calm)
   // ---------------------------------------------------------------------------
   function a11yVoiceOptions() {
     const list = tts.voicesFor(currentLang());
@@ -2291,6 +2258,7 @@
             <li>${esc(t('a11y.step2'))}</li>
             <li>${esc(t('a11y.step3'))}</li>
             <li>${esc(t('a11y.step4'))}</li>
+            <li>${esc(t('a11y.step5'))}</li>
           </ul>
         </div>
       </div>
@@ -2400,6 +2368,7 @@
     }
     const ms = view.modalState;
     if (view.screen === 'trace' && traceView) traceView.onLocale();
+    if (view.screen === 'sort' && sortView) sortView.onLocale();
     if (view.modal) {
       closeModal(true, true);
       if (ms) reopenModalState(ms);
@@ -2431,6 +2400,7 @@
       audio,
       save,
       persist: () => persist(),
+      freshSeed,
       unlockAudio,
       speakNow(text, opts) {
         if (!tts || tts.enabled === false || !tts.supported) return false;
@@ -2467,12 +2437,53 @@
   })();
 
   // ---------------------------------------------------------------------------
+  // 글쇠 줄세우기 — scatter sort view (Game-Anything capability #3)
+  // ---------------------------------------------------------------------------
+  const sortView = (function () {
+    const View = root.GarakSortView;
+    if (!View) return null;
+    return View.create({
+      t,
+      locale: () => i18n.locale,
+      fmt: (n) => formatNumber(n),
+      audio,
+      save,
+      persist: () => persist(),
+      freshSeed,
+      unlockAudio,
+      speakNow(text, opts) {
+        if (!tts || tts.enabled === false || !tts.supported) return false;
+        return speakText(text, Object.assign({ interrupt: true }, opts || {}));
+      },
+      announce: (text) => announceModal(text),
+      replaySpeech: () => replayLast(),
+      ttsOn: () => !!(tts && tts.enabled !== false && tts.supported),
+      speechOf: (ch) => speechOf(ch),
+      particles,
+      fxColors: () => (THEMES[currentTheme] && THEMES[currentTheme].fx) || THEMES.dawn.fx,
+      getCalm: () => CALM || effectiveCalm(),
+      isHC: () => app.dataset.contrast === 'high',
+      syncAudio: () => syncAudio(),
+      goHome: () => showScreen('home'),
+      openA11y: () => showA11yModal(false),
+      cycleLocale: () => setLocale(i18n.locale === 'ko' ? 'en' : 'ko'),
+      toggleSound: () => toggleMute(),
+      toast: (msg, ms) => toast(msg, ms),
+      modalOpen: () => !!view.modal,
+      cancelSpeech: () => {
+        if (tts) tts.cancel();
+      },
+    });
+  })();
+
+  // ---------------------------------------------------------------------------
   // Input wiring
   // ---------------------------------------------------------------------------
   function onKeyDown(ev) {
     if (ev.defaultPrevented) return;
     const key = ev.key;
     if (view.screen === 'trace' && traceView && traceView.onKey(ev)) return;
+    if (view.screen === 'sort' && sortView && sortView.onKey(ev)) return;
     if (key === 'Escape') {
       if (view.modal) {
         closeTopModal();
@@ -2624,6 +2635,14 @@
         showScreen('trace', descT);
         return true;
       }
+      if (parts[0] === 'sort') {
+        const descS = {};
+        if (parts[1]) descS.setId = parts[1];
+        if (parts[2] != null && parts[2] !== '') descS.count = Number(parts[2]);
+        if (params.has('seed')) descS.seed = Number(params.get('seed'));
+        showScreen('sort', descS);
+        return true;
+      }
       if (desc) {
         startRound(desc, {
           intro: params.get('intro') !== '0' && !params.has('go'),
@@ -2646,6 +2665,14 @@
       showScreen('trace', descT);
       return true;
     }
+    if (scr === 'sort') {
+      const descS = {};
+      if (params.get('set')) descS.setId = params.get('set');
+      if (params.has('count')) descS.count = Number(params.get('count'));
+      if (params.has('seed')) descS.seed = Number(params.get('seed'));
+      showScreen('sort', descS);
+      return true;
+    }
     if (scr === 'story' || scr === 'practice') {
       showScreen(scr);
       return true;
@@ -2661,6 +2688,7 @@
     document.title = t('meta.title');
     bindStatic();
     if (traceView) traceView.init();
+    if (sortView) sortView.init();
     renderHome();
     renderPractice();
     if (!applyQuery()) {

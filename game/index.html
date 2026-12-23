@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style-trace.css" />
+  <link rel="stylesheet" href="style-sort.css" />
 </head>
 <body>
 <div id="app" data-screen="home" data-mode="home" data-theme="dawn" data-paused="false">
@@ -67,6 +69,16 @@
           <span class="menu-cta"><span id="home-trace-cta"></span><i class="arrow" data-icon="arrow"></i></span>
         </span>
         <span class="menu-badge" id="home-trace-badge"></span>
+      </button>
+      <button class="menu-card sort-card" type="button" data-go="sort">
+        <span class="menu-icon" data-icon="tiles"></span>
+        <span class="menu-text">
+          <em class="menu-flag sort-flag" data-i18n="menu.sort.flag"></em>
+          <span class="menu-title" data-i18n="menu.sort.title"></span>
+          <span class="menu-desc" data-i18n="menu.sort.desc"></span>
+          <span class="menu-cta"><span id="home-sort-cta"></span><i class="arrow" data-icon="arrow"></i></span>
+        </span>
+        <span class="menu-badge" id="home-sort-badge"></span>
       </button>
       <button class="menu-card" type="button" data-go="endless">
         <span class="menu-icon" data-icon="infinity"></span>
@@ -198,7 +210,14 @@
       <aside class="trace-rail" id="trace-rail">
         <div class="trace-course-tabs" id="trace-course-tabs" role="tablist" data-i18n-aria="trace.coursesLabel"></div>
         <div class="trace-letters-wrap">
-          <div class="trace-rail-label"><span data-i18n="trace.lettersLabel"></span><small id="trace-course-progress"></small></div>
+          <div class="trace-rail-label">
+            <span data-i18n="trace.lettersLabel"></span>
+            <small id="trace-course-progress"></small>
+            <button id="btn-trace-shuffle" class="trace-shuffle-btn" type="button" data-i18n-aria="trace.shuffle" data-i18n-title="trace.shuffle">
+              <span class="t-svg" data-icon="shuffle" aria-hidden="true"></span>
+              <span data-i18n="trace.shuffleShort"></span>
+            </button>
+          </div>
           <div class="trace-letters" id="trace-letters" role="group" data-i18n-aria="trace.lettersLabel"></div>
         </div>
       </aside>
@@ -234,12 +253,69 @@
         <div class="trace-card trace-guide-card">
           <div class="trace-guide-row"><label for="btn-trace-guide" data-i18n="trace.guideTitle"></label><button id="btn-trace-guide" class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="trace.guideTitle"><i></i></button></div>
           <p class="trace-guide-desc" data-i18n="trace.guideDesc"></p>
+          <button id="btn-trace-shuffle-all" class="btn ghost trace-mix-btn" type="button" data-i18n-aria="trace.shuffleAll"><span class="t-svg" data-icon="shuffle" aria-hidden="true"></span><span data-i18n="trace.shuffleAllShort"></span></button>
         </div>
       </aside>
     </div>
 
     <div class="trace-celebrate" id="trace-celebrate" hidden role="dialog" aria-modal="true"></div>
     <div id="trace-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  </section>
+
+  <!-- ============================== SORT: 글쇠 줄세우기 ============================== -->
+  <section class="screen sort-screen" id="screen-sort" data-screen="sort" aria-hidden="true">
+    <header class="trace-top sort-top">
+      <button id="btn-sort-back" class="icon-btn" type="button" data-i18n-aria="nav.back" data-i18n-title="nav.back"><span data-icon="back"></span></button>
+      <div class="trace-heading">
+        <p class="trace-kicker" data-i18n="sort.kicker"></p>
+        <h2 class="trace-title"><span class="trace-title-main" data-i18n="sort.title"></span><span class="trace-title-sep" aria-hidden="true">·</span><span class="trace-title-course" id="sort-set-title"></span></h2>
+      </div>
+      <div class="trace-top-tools">
+        <span class="trace-total" id="sort-total-box"><span class="t-svg" data-icon="star" aria-hidden="true"></span><b id="sort-total-stars">0</b><i>·</i><span id="sort-total-cleared">0</span></span>
+        <button id="btn-sort-locale" class="chip-btn trace-locale-btn" type="button" data-i18n-aria="aria.language"><span id="btn-sort-locale-label">EN</span></button>
+        <button id="btn-sort-a11y" class="icon-btn" type="button" data-i18n-aria="aria.a11y" data-i18n-title="actions.a11y"><span data-icon="a11y"></span></button>
+        <button id="btn-sort-sound" class="icon-btn" type="button" data-i18n-aria="aria.sound"></button>
+      </div>
+    </header>
+
+    <div class="sort-layout">
+      <div class="sort-toolbar">
+        <div class="so-chip-group" id="sort-set-chips" role="radiogroup" data-i18n-aria="sort.setsLabel"></div>
+        <div class="so-chip-group" id="sort-count-chips" role="radiogroup" data-i18n-aria="sort.countsLabel"></div>
+      </div>
+
+      <main class="sort-stage">
+        <div class="sort-stage-head">
+          <span class="sort-badge" id="sort-progress"></span>
+          <span class="sort-streak" id="sort-streak" hidden></span>
+        </div>
+
+        <section class="sort-zone">
+          <p class="sort-zone-label" data-i18n="sort.slotsLabel"></p>
+          <div class="sort-slots" id="sort-slots" role="group" data-i18n-aria="sort.slotsLabel"></div>
+        </section>
+
+        <section class="sort-zone sort-tray-zone" id="sort-tray-wrap">
+          <p class="sort-zone-label" data-i18n="sort.trayLabel"></p>
+          <div class="sort-tray" id="sort-tray" role="group" data-i18n-aria="sort.trayLabel"></div>
+        </section>
+
+        <div class="trace-coach sort-coach show" id="sort-coach" role="status" aria-live="polite"></div>
+        <div class="sort-hint-box" id="sort-hint-box" hidden aria-live="polite"></div>
+
+        <div class="trace-controls sort-controls" role="group" data-i18n-aria="sort.controlsLabel">
+          <button id="btn-sort-shuffle" class="btn ghost trace-ctl" type="button" data-i18n-aria="sort.shuffle" data-i18n-title="sort.shuffle"><span class="t-svg" data-icon="shuffle" aria-hidden="true"></span><span class="ctl-label" data-i18n="sort.shuffleShort"></span></button>
+          <button id="btn-sort-reset" class="btn ghost trace-ctl" type="button" data-i18n-aria="sort.reset" data-i18n-title="sort.reset"><span class="t-svg" data-icon="undo" aria-hidden="true"></span><span class="ctl-label" data-i18n="sort.resetShort"></span></button>
+          <button id="btn-sort-hint" class="btn ghost trace-ctl" type="button" data-i18n-aria="sort.hint" data-i18n-title="sort.hint"><span class="t-svg" data-icon="spark" aria-hidden="true"></span><span class="ctl-label" data-i18n="sort.hintShort"></span></button>
+          <button id="btn-sort-new" class="btn ghost trace-ctl" type="button" data-i18n-aria="sort.newProblem" data-i18n-title="sort.newProblem"><span class="t-svg" data-icon="tiles" aria-hidden="true"></span><span class="ctl-label" data-i18n="sort.newShort"></span></button>
+          <button id="btn-sort-check" class="btn primary trace-ctl sort-check-btn" type="button" data-i18n-aria="sort.check" data-i18n-title="sort.check"><span class="ctl-label" data-i18n="sort.checkShort"></span><span class="t-svg" data-icon="check" aria-hidden="true"></span></button>
+        </div>
+        <p class="trace-kbd sort-kbd" data-i18n="sort.kbd"></p>
+
+        <div class="trace-done sort-done" id="sort-done" hidden></div>
+      </main>
+    </div>
+    <div id="sort-drag-ghost" class="sort-drag-ghost" hidden aria-hidden="true"></div>
   </section>
 
   <!-- ============================== PLAY ============================== -->
@@ -286,8 +362,9 @@
       <div class="hint-head">
         <span class="hint-badge" id="hint-badge"></span>
         <span class="hint-tier" id="hint-tier"></span>
-        <span class="hint-dots" id="hint-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="hint-dots" id="hint-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       </div>
+      <div class="hint-visual" id="hint-visual" aria-hidden="true" hidden></div>
       <p class="hint-msg" id="hint-msg"></p>
     </div>
 
@@ -333,9 +410,12 @@
 <script src="data/hangul.js"></script>
 <script src="data/jamo-strokes.js"></script>
 <script src="i18n/bundle.js"></script>
+<script src="themes.js"></script>
 <script src="rules.js"></script>
 <script src="trace-rules.js"></script>
 <script src="trace.js"></script>
+<script src="sort-rules.js"></script>
+<script src="sort.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

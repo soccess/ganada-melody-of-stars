@@ -100,17 +100,26 @@
   }
 
   // ---- deterministic RNG (mulberry32) --------------------------------------
-  class Rng {
-    constructor(seed) {
-      this.seed = (Number(seed) >>> 0) || 1;
-      this.s = this.seed;
-    }
-    next() {
-      this.s = (this.s + 0x6d2b79f5) >>> 0;
-      let t = this.s;
+  function mulberry(seed) {
+    let s = (Number(seed) >>> 0) || 1;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
       t = Math.imul(t ^ (t >>> 15), t | 1);
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  class Rng {
+    constructor(seed) {
+      this.seed = (Number(seed) >>> 0) || 1;
+      this._fn = mulberry(this.seed);
+      this.s = this.seed;
+    }
+    next() {
+      const v = this._fn();
+      this.s = (this.s + 0x6d2b79f5) >>> 0;
+      return v;
     }
     int(lo, hi) {
       return lo + Math.floor(this.next() * (hi - lo + 1));
@@ -281,6 +290,7 @@
     mixRgb,
     Emitter,
     Rng,
+    mulberry,
     hashString,
     Engine,
   };
