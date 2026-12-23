@@ -87,6 +87,9 @@
       this.stars = [];
       this.motes = [];
       this.shooting = [];
+      this.galaxy = [];
+      this.constellations = [];
+      this.lights = [];
       this.nextShoot = 3.5;
       this.rng = new Rng(424242);
       this.glowWhite = makeGlowSprite('#ffffff');
@@ -129,6 +132,51 @@
           sway: 0.01 + rng.next() * 0.03,
           phase: rng.next() * Math.PI * 2,
           alpha: 0.2 + rng.next() * 0.45,
+        });
+      }
+      // Diagonal Milky Way dust band (normalized coordinates; drawn with 'lighter').
+      this.galaxy = [];
+      for (let i = 0; i < 300; i++) {
+        const u = rng.next();
+        const off = (rng.next() + rng.next() + rng.next() - 1.5) * 0.17;
+        this.galaxy.push({
+          x: u * 1.24 - 0.12,
+          y: 0.12 + u * 0.44 + off,
+          r: 0.35 + rng.next() * 1.05,
+          a: 0.1 + rng.next() * 0.32,
+          phase: rng.next() * Math.PI * 2,
+          speed: 0.4 + rng.next() * 1.2,
+        });
+      }
+      // Hand-composed constellation patterns (a dipper, a crown, a lantern, a kite).
+      this.constellations = [
+        {
+          points: [[0.09, 0.15], [0.15, 0.21], [0.22, 0.17], [0.28, 0.24], [0.35, 0.2], [0.33, 0.31], [0.24, 0.3], [0.22, 0.17]],
+          alpha: 0.2,
+        },
+        {
+          points: [[0.58, 0.1], [0.65, 0.16], [0.72, 0.11], [0.8, 0.17], [0.88, 0.12], [0.85, 0.24], [0.74, 0.25], [0.69, 0.33], [0.65, 0.16]],
+          alpha: 0.18,
+        },
+        {
+          points: [[0.41, 0.34], [0.47, 0.28], [0.54, 0.33], [0.5, 0.41], [0.43, 0.42], [0.41, 0.34]],
+          alpha: 0.17,
+        },
+        {
+          points: [[0.61, 0.48], [0.68, 0.43], [0.76, 0.49], [0.82, 0.56], [0.74, 0.62], [0.66, 0.56], [0.68, 0.43]],
+          alpha: 0.14,
+        },
+      ];
+      // Tiny warm lanterns along the nearest ridge.
+      this.lights = [];
+      for (let i = 0; i < 26; i++) {
+        this.lights.push({
+          x: 0.04 + rng.next() * 0.92,
+          phase: rng.next() * Math.PI * 2,
+          speed: 0.6 + rng.next() * 1.6,
+          size: 2 + rng.next() * 2.4,
+          hue: rng.next() < 0.3 ? 1 : 0,
+          alpha: 0.45 + rng.next() * 0.45,
         });
       }
     }
@@ -214,6 +262,27 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
+      // upper sky depth: soft cold glow at the zenith
+      const zenith = ctx.createRadialGradient(w * 0.5, -h * 0.12, 0, w * 0.5, -h * 0.12, h * 0.85);
+      zenith.addColorStop(0, rgbToCss(mixRgb(pal.skyMid, pal.nebulaB, 0.45), 0.42));
+      zenith.addColorStop(0.6, rgbToCss(pal.skyTop, 0.1));
+      zenith.addColorStop(1, rgbToCss(pal.skyTop, 0));
+      ctx.fillStyle = zenith;
+      ctx.fillRect(0, 0, w, h);
+
+      // diagonal milky-way haze
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.34);
+      ctx.rotate(-0.42);
+      const mw = ctx.createLinearGradient(0, -h * 0.16, 0, h * 0.16);
+      mw.addColorStop(0, rgbToCss(pal.nebulaB, 0));
+      mw.addColorStop(0.45, rgbToCss(pal.nebulaA, 0.09));
+      mw.addColorStop(0.55, rgbToCss(pal.star, 0.07));
+      mw.addColorStop(1, rgbToCss(pal.nebulaB, 0));
+      ctx.fillStyle = mw;
+      ctx.fillRect(-w * 1.2, -h * 0.16, w * 2.4, h * 0.32);
+      ctx.restore();
+
       // horizon glow
       const gy = h * pal.glowY;
       const gr = Math.max(w, h) * 0.78;
@@ -242,6 +311,126 @@
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
       }
+      ctx.restore();
+    }
+    _drawGalaxyDust(ctx, w, h, pal, t) {
+      if (!this.galaxy.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const col = mixRgb(pal.star, pal.nebulaA, 0.45);
+      for (let i = 0; i < this.galaxy.length; i++) {
+        const s = this.galaxy[i];
+        const tw = 0.62 + 0.38 * Math.sin(t * s.speed + s.phase);
+        ctx.globalAlpha = s.a * tw;
+        ctx.fillStyle = rgbToCss(i % 5 === 0 ? pal.ring : col);
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    _drawConstellations(ctx, w, h, pal, t) {
+      if (!this.constellations.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let ci = 0; ci < this.constellations.length; ci++) {
+        const c = this.constellations[ci];
+        const pts = c.points;
+        const breathe = 0.72 + 0.28 * Math.sin(t * 0.55 + ci * 1.7);
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const x = pts[i][0] * w;
+          const y = pts[i][1] * h;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = rgbToCss(mixRgb(pal.ring, pal.star, 0.35), c.alpha * breathe);
+        ctx.lineWidth = 1.05;
+        ctx.shadowColor = rgbToCss(pal.ring, 0.45);
+        ctx.shadowBlur = 6;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const x = pts[i][0] * w;
+          const y = pts[i][1] * h;
+          const tw = 0.75 + 0.25 * Math.sin(t * (0.9 + i * 0.13) + i * 2.1 + ci);
+          const size = 20 + (i % 3) * 5;
+          ctx.globalAlpha = 0.75 * tw;
+          ctx.drawImage(this.glowWarm, x - size / 2, y - size / 2, size, size);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = rgbToCss(pal.star, 0.95);
+          ctx.beginPath();
+          ctx.arc(x, y, 1.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    _drawCelestial(ctx, w, h, pal, t) {
+      const cx = w * 0.86;
+      const cy = h * 0.16;
+      const r = Math.max(11, Math.min(w, h) * 0.038);
+      ctx.save();
+      // wide atmospheric halo
+      ctx.globalCompositeOperation = 'lighter';
+      const halo = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 6.5);
+      halo.addColorStop(0, rgbToCss(mixRgb(pal.glow, pal.star, 0.5), 0.3));
+      halo.addColorStop(0.34, rgbToCss(pal.glow, 0.1));
+      halo.addColorStop(1, rgbToCss(pal.glow, 0));
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      // thin orbit ring
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.35 + Math.sin(t * 0.05) * 0.04);
+      ctx.strokeStyle = rgbToCss(pal.ring, 0.2);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 9]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 2.55, r * 0.74, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // a tiny companion star on the orbit
+      const oa = t * 0.12;
+      const ox = Math.cos(oa) * r * 2.55;
+      const oy = Math.sin(oa) * r * 0.74;
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(this.glowWhite, ox - 9, oy - 9, 18, 18);
+      ctx.fillStyle = rgbToCss(pal.star, 0.95);
+      ctx.beginPath();
+      ctx.arc(ox, oy, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      // luminous disc
+      const disc = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
+      disc.addColorStop(0, rgbToCss(mixRgb(pal.star, [255, 255, 255], 0.32), 0.96));
+      disc.addColorStop(0.55, rgbToCss(mixRgb(pal.star, pal.ring, 0.6), 0.9));
+      disc.addColorStop(1, rgbToCss(mixRgb(pal.ring, pal.glow, 0.6), 0.7));
+      ctx.fillStyle = disc;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      // soft crescent shade + craters
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = rgbToCss(pal.skyMid, 0.23);
+      ctx.beginPath();
+      ctx.arc(cx + r * 0.42, cy + r * 0.28, r * 0.94, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = rgbToCss(pal.skyMid, 0.14);
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.28, cy - r * 0.18, r * 0.2, 0, Math.PI * 2);
+      ctx.arc(cx + r * 0.12, cy - r * 0.42, r * 0.1, 0, Math.PI * 2);
+      ctx.arc(cx - r * 0.08, cy + r * 0.32, r * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       ctx.restore();
     }
     _drawStars(ctx, w, h, pal, t) {
@@ -444,6 +633,105 @@
       }
       void t;
     }
+    _ridgeY(ridgeIndex, xNorm, w, h) {
+      const ridge = this.ridges[ridgeIndex];
+      if (!ridge) return h * 0.96;
+      const pts = ridge.heights;
+      const n = pts.length - 1;
+      const f = clamp(xNorm, 0, 1) * n;
+      const i = Math.floor(f);
+      const u = f - i;
+      const a = pts[i];
+      const b = pts[Math.min(n, i + 1)];
+      const v = a + (b - a) * u;
+      return h * ridge.base - v * h * ridge.amp;
+    }
+    _drawPavilion(ctx, w, h, pal, t) {
+      const xNorm = 0.82;
+      const px = w * xNorm;
+      const py = this._ridgeY(2, xNorm, w, h) + 2;
+      const bw = clamp(Math.min(w, h) * 0.06, 26, 64);
+      const bh = bw * 0.95;
+      const flick = 0.82 + 0.18 * Math.sin(t * 2.2);
+      ctx.save();
+      ctx.translate(px, py);
+      const body = rgbToCss(mixRgb(pal.mountainNear, pal.skyTop, 0.28));
+      const rim = rgbToCss(mixRgb(pal.ring, pal.glow, 0.5), 0.34);
+      // warm paper-lantern glow inside the pavilion
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.5 * flick;
+      const gs = bw * 2.6;
+      ctx.drawImage(this.glowWarm, -gs / 2, -bh * 0.56 - gs / 2, gs, gs);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      // lower hall
+      ctx.fillStyle = body;
+      ctx.fillRect(-bw * 0.34, -bh * 0.4, bw * 0.68, bh * 0.4);
+      // stone terrace
+      ctx.fillRect(-bw * 0.44, -bh * 0.05, bw * 0.88, bh * 0.05);
+      // glowing paper doors
+      ctx.fillStyle = rgbToCss(mixRgb(pal.glow, pal.star, 0.55), 0.86 * flick);
+      ctx.fillRect(-bw * 0.2, -bh * 0.3, bw * 0.14, bh * 0.2);
+      ctx.fillRect(bw * 0.06, -bh * 0.3, bw * 0.14, bh * 0.2);
+      // lower curved roof
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.moveTo(-bw * 0.7, -bh * 0.34);
+      ctx.quadraticCurveTo(-bw * 0.42, -bh * 0.43, -bw * 0.28, -bh * 0.48);
+      ctx.lineTo(bw * 0.28, -bh * 0.48);
+      ctx.quadraticCurveTo(bw * 0.42, -bh * 0.43, bw * 0.7, -bh * 0.34);
+      ctx.quadraticCurveTo(bw * 0.4, -bh * 0.54, 0, -bh * 0.72);
+      ctx.quadraticCurveTo(-bw * 0.4, -bh * 0.54, -bw * 0.7, -bh * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // upper storey + curved roof
+      ctx.fillStyle = body;
+      ctx.fillRect(-bw * 0.22, -bh * 0.76, bw * 0.44, bh * 0.2);
+      ctx.fillStyle = rgbToCss(mixRgb(pal.glow, pal.star, 0.5), 0.8 * flick);
+      ctx.fillRect(-bw * 0.075, -bh * 0.72, bw * 0.15, bh * 0.1);
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.moveTo(-bw * 0.48, -bh * 0.74);
+      ctx.quadraticCurveTo(-bw * 0.24, -bh * 0.83, 0, -bh * 0.98);
+      ctx.quadraticCurveTo(bw * 0.24, -bh * 0.83, bw * 0.48, -bh * 0.74);
+      ctx.quadraticCurveTo(bw * 0.22, -bh * 0.8, bw * 0.12, -bh * 0.82);
+      ctx.lineTo(-bw * 0.12, -bh * 0.82);
+      ctx.quadraticCurveTo(-bw * 0.22, -bh * 0.8, -bw * 0.48, -bh * 0.74);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = rim;
+      ctx.stroke();
+      // finial
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.arc(0, -bh * 1.01, Math.max(1.4, bw * 0.035), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    _drawVillage(ctx, w, h, pal, t) {
+      if (!this.lights.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const l of this.lights) {
+        const x = l.x * w;
+        const baseY = this._ridgeY(2, l.x, w, h);
+        const y = baseY - 1.2;
+        const tw = 0.55 + 0.45 * Math.sin(t * l.speed + l.phase);
+        const size = l.size * 8;
+        ctx.globalAlpha = l.alpha * tw;
+        ctx.drawImage(l.hue ? this.glowWhite : this.glowWarm, x - size / 2, y - size / 2, size, size);
+        ctx.globalAlpha = Math.min(1, l.alpha * tw * 1.4);
+        ctx.fillStyle = l.hue ? rgbToCss(mixRgb(pal.star, pal.auroraA, 0.5), 0.9) : rgbToCss(mixRgb(pal.glow, pal.ring, 0.5), 0.95);
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(0.9, l.size * 0.38), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      this._drawPavilion(ctx, w, h, pal, t);
+    }
     _drawMotes(ctx, w, h, pal, t, dt) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -477,12 +765,16 @@
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
       this._drawBackground(ctx, w, h, pal, t);
+      this._drawGalaxyDust(ctx, w, h, pal, t);
       this._drawStars(ctx, w, h, pal, t);
+      this._drawConstellations(ctx, w, h, pal, t);
+      this._drawCelestial(ctx, w, h, pal, t);
       this._drawAurora(ctx, w, h, pal, t);
       this._drawShooting(ctx, pal);
       this._drawRings(ctx, w, h, pal, t);
       this._drawMotes(ctx, w, h, pal, t, step);
       this._drawMountains(ctx, w, h, pal, t);
+      this._drawVillage(ctx, w, h, pal, t);
     }
   }
 

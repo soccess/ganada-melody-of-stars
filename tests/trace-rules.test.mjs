@@ -425,3 +425,110 @@ describe('headless env + tasks (Game-Anything conventions)', () => {
     expect(fresh.state().result.stars).toBe(3);
   });
 });
+
+describe('repeat tracing practice (teacher option, pure rules + env)', () => {
+  test('repeatTargetOf normalises teacher counts (1 normal, 0 endless, 3/5/10 repeats)', () => {
+    expect(R.helpers.repeatTargetOf(null)).toBe(1);
+    expect(R.helpers.repeatTargetOf({})).toBe(1);
+    expect(R.helpers.repeatTargetOf({ repeatTarget: 1 })).toBe(1);
+    expect(R.helpers.repeatTargetOf({ repeatTarget: 0 })).toBe(0);
+    expect(R.helpers.repeatTargetOf({ repeatTarget: 3 })).toBe(3);
+    expect(R.helpers.repeatTargetOf({ repeatTarget: 5 })).toBe(5);
+    expect(R.helpers.repeatTargetOf({ repeatTarget: 10 })).toBe(10);
+    expect(R.helpers.repeatTargetOf({ repeatTarget: 500 })).toBe(99);
+    expect(R.helpers.repeatTargetOf({ repeatTarget: 'abc' })).toBe(1);
+  });
+
+  test('finite repeats: repeat action is legal only while repetitions remain, then exhausted', () => {
+    const b = newBridge({ ch: 'ㅏ', repeatTarget: 3 });
+    expect(b.state().repeatTarget).toBe(3);
+    expect(b.state().repeatDone).toBe(0);
+    expect(b.legalActions().map((a) => a.id)).not.toContain('repeat');
+    for (let n = 1; n <= 3; n++) {
+      traceGlyph(b, {});
+      const S = b.state();
+      expect(S.finished).toBe(true);
+      expect(S.repeatDone).toBe(n);
+      expect(S.result.repeatDone).toBe(n);
+      expect(S.result.repeatTarget).toBe(3);
+      const ids = b.legalActions().map((a) => a.id);
+      if (n < 3) {
+        expect(ids).toContain('repeat');
+        const obs = env.observe(S);
+        expect(obs).toMatchObject({ repeatTarget: 3, repeatDone: n, iteration: n, repeatRemaining: true });
+        expect(env.toText(obs)).toContain('Repeat practice: writing ' + n + ' of 3.');
+        const r = b.step('repeat');
+        expect(r.ok).toBe(true);
+        expect(r.events[0]).toMatchObject({ kind: 'repeat', ch: 'ㅏ', iteration: n + 1, target: 3 });
+        const S2 = b.state();
+        expect(S2.finished).toBe(false);
+        expect(S2.repeatDone).toBe(n);
+        expect(S2.repeatTarget).toBe(3);
+        expect(env.observe(S2)).toMatchObject({ repeatDone: n, iteration: n + 1, repeatRemaining: true });
+      } else {
+        expect(ids).not.toContain('repeat');
+        const obs = env.observe(S);
+        expect(obs).toMatchObject({ repeatTarget: 3, repeatDone: 3, iteration: 3, repeatRemaining: false });
+        expect(b.step('repeat').ok).toBe(false);
+        // starting a fresh retry keeps the repeat target but resets the repetition counter
+        expect(b.step('retry').ok).toBe(true);
+        expect(b.state().repeatDone).toBe(0);
+        expect(b.state().repeatTarget).toBe(3);
+      }
+    }
+  });
+
+  test('endless repeats (0) always allow another repetition after finishing', () => {
+    const b = newBridge({ ch: 'ㅡ', repeatTarget: 0 });
+    for (let n = 1; n <= 4; n++) {
+      traceGlyph(b, {});
+      expect(b.state().repeatDone).toBe(n);
+      const ids = b.legalActions().map((a) => a.id);
+      expect(ids).toContain('repeat');
+      expect(env.observe(b.state())).toMatchObject({ repeatTarget: 0, repeatDone: n, repeatRemaining: true });
+      const r = b.step('repeat');
+      expect(r.ok).toBe(true);
+      expect(b.state().finished).toBe(false);
+      expect(b.state().repeatTarget).toBe(0);
+      expect(b.state().repeatDone).toBe(n);
+    }
+  });
+
+  test('normal tracing (no repeatTarget) keeps the original legal action surface', () => {
+    const b = newBridge({ ch: 'ㅏ' });
+    expect(b.state().repeatTarget).toBe(1);
+    traceGlyph(b, {});
+    expect(b.state().repeatDone).toBe(1);
+    expect(b.legalActions().map((a) => a.id)).toEqual(['retry', 'wait']);
+    expect(b.step('repeat').ok).toBe(false);
+  });
+
+  test('env.task forwards repeatTarget into task specs and observations', () => {
+    const rng = () => ({ next: () => 0.5, int: (lo) => lo, pick: (a) => a[0] });
+    const task = env.task({ ch: 'ㅎ', repeatTarget: 5 }, rng());
+    expect(task.spec.repeatTarget).toBe(5);
+    expect(task.descriptor.repeatTarget).toBe(5);
+    const b = newBridge({ scenario: 'mixed', difficulty: 2, ch: 'ㅎ', repeatTarget: 5 });
+    expect(b.state().repeatTarget).toBe(5);
+    expect(env.observe(b.state()).repeatTarget).toBe(5);
+    expect(env.verify(b.state()).metrics.repeatTarget).toBe(5);
+  });
+
+  test('repeat state round-trips through snapshot/restore deterministically', () => {
+    const a = newBridge({ ch: 'ㅏ', seed: 9, repeatTarget: 5 });
+    traceGlyph(a, {});
+    a.step('repeat');
+    traceGlyph(a, {});
+    const snap = JSON.parse(JSON.stringify(a.snapshot()));
+    const b = newBridge({ ch: 'ㅁ', seed: 1 });
+    expect(b.restore(snap)).toBe(true);
+    expect(b.state().repeatTarget).toBe(5);
+    expect(b.state().repeatDone).toBe(2);
+    const c = newBridge({ ch: 'ㅏ', seed: 9, repeatTarget: 5 });
+    traceGlyph(c, {});
+    c.step('repeat');
+    traceGlyph(c, {});
+    expect(b.state()).toEqual(c.state());
+    expect(b.actionLog()).toEqual(c.actionLog());
+  });
+});

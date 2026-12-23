@@ -71,6 +71,14 @@
       contrast: 'normal',
       calm: false,
       traceGuide: true,
+      // teacher options (persisted on this device)
+      traceRepeat: false,
+      traceRepeatCount: 5,
+      traceStrokeWidth: 'normal',
+      allowDemo: true,
+      allowWhisper: true,
+      hintMaxLevel: 5,
+      lockCourses: false,
     },
     story: {},
     bestEndless: 0,
@@ -86,6 +94,16 @@
     const out = JSON.parse(JSON.stringify(DEFAULT_SAVE));
     if (!raw || typeof raw !== 'object') return out;
     out.settings = Object.assign(out.settings, raw.settings || {});
+    // sanitise teacher options loaded from older saves / manual edits
+    const repCount = Number(out.settings.traceRepeatCount);
+    out.settings.traceRepeatCount = repCount === 0 || repCount === 3 || repCount === 5 || repCount === 10 ? repCount : 5;
+    out.settings.traceRepeat = out.settings.traceRepeat === true;
+    out.settings.traceStrokeWidth = ['normal', 'bold', 'xbold'].indexOf(out.settings.traceStrokeWidth) >= 0 ? out.settings.traceStrokeWidth : 'normal';
+    out.settings.allowDemo = out.settings.allowDemo !== false;
+    out.settings.allowWhisper = out.settings.allowWhisper !== false;
+    const hm = Math.round(Number(out.settings.hintMaxLevel));
+    out.settings.hintMaxLevel = Number.isFinite(hm) ? clamp(hm, 1, 5) : 5;
+    out.settings.lockCourses = out.settings.lockCourses === true;
     out.story = raw.story && typeof raw.story === 'object' ? raw.story : {};
     out.daily = raw.daily && typeof raw.daily === 'object' ? raw.daily : {};
     out.bestEndless = Number(raw.bestEndless) || 0;

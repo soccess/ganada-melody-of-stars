@@ -129,8 +129,16 @@ Cerebite 「한글 따라쓰기」(<https://cerebite.com/ko/language-learning/ha
 - **코스 축하**: 코스의 모든 글자를 쓰면 축하 카드가 열려 모은 별과 글자 타일을 보여 주고
   `다음 코스로`·`이 코스 다시 쓰기`·`홈으로`를 제공합니다. 40자를 다 쓰면 "마흔 별의 필경사!".
 - **혼자 쓰기**: `안내 별길`을 끄면 점선이 사라져 기억으로 쓰게 됩니다.
+- **반복 따라쓰기**: 오른쪽 `반복 따라쓰기` 카드나 교사 옵션에서 `3회 · 5회 · 10회 · 계속`을
+  고르면 완성 카드의 `같은 글자 또 쓰기 (2/3)`(또는 캔버스 `Space`·`Enter`)로 같은 글자를
+  이어서 반복합니다. 순수 규칙에 `repeat` 행동과 `repeatTarget`/`repeatDone`/`iteration`이
+  추가되어 결정적으로 동작하며, 자세한 내용은 [teacher-options.md](teacher-options.md)에 있습니다.
+- **트리플 A 관측 창**: 따라쓰기 캔버스는 별자리 원반·나침반 황도 눈금·장미 문양·방향
+  셰브론·별가루 잉크·혜성 궤도로 꾸며지고, 교사 옵션의 획 두께(보통·굵게·아주 굵게)가
+  별길·완성 획·시작 별·혜성에 반영됩니다.
 - **여섯 하늘**: 코스를 바꾸면 하늘·강조색·음악이 함께 바뀝니다(홈 카드는 `quill` 아이콘과
-  `새 별 · 첫걸음` 깃발로 강조).
+  `새 별 · 첫걸음` 깃발로 강조). 하늘에는 은하수 먼지띠·별자리 연결선·달과 궤도·한옥 누각
+  실루엣·능선 등불이 더해졌습니다.
 
 ---
 
@@ -156,14 +164,14 @@ Cerebite 「한글 따라쓰기」(<https://cerebite.com/ko/language-learning/ha
 
 | 규율 | 따라쓰기의 구현 |
 | --- | --- |
-| 순수 규칙 분리 | `game/trace-rules.js` — DOM·타이머·`Math.random`·`Date` 없음. 상태는 평문 JSON, 결정적. 포인터 입력은 `{type:'trace', event:'down'\|'move'\|'up', x, y}`(글자 상자 0..100) 액션으로 정규화. |
+| 순수 규칙 분리 | `game/trace-rules.js` — DOM·타이머·`Math.random`·`Date` 없음. 상태는 평문 JSON, 결정적. 포인터 입력은 `{type:'trace', event:'down'\|'move'\|'up', x, y}`(글자 상자 0..100) 액션으로 정규화. 반복 설정은 `repeatTarget`(0=계속)으로 전달되고 완성 상태에서 `repeat` 액션이 합법 행동에 추가됨. |
 | 같은 경로 | 화면의 손가락·마우스·펜 입력과 `시범 보기` 버튼 모두 `TRACE_RULES.apply`로만 상태를 바꿉니다. |
 | 브라우저 API | `window.__GA_TRACE__` v1: `version, reset, state, status, legalActions, step, progress, snapshot, restore, actionTags, phase, spec, task, on`. 기존 `window.__GA__`(퍼즐)는 그대로입니다. |
 | 지식 태그 | `actionTags`: 시작 별에 바르게 대면 `K6:follow`, 엉뚱한 곳에 대면 `K6:violate`, 별길 안쪽 이동은 `K6:follow`, 이탈 이동은 `K6:violate`. |
 | 헤드리스 env | `TRACE_RULES.env`: `task(desc, rng)`(시나리오 `course`·`mixed`, 난이도 1~4는 획수로 글자 풀을 고름), `setup, observe, legal, toText, verify, counterfactual, reward`. |
 | 기준선 | `agents/trace-informed.mjs`(필순을 알고 중심선을 따라감) vs `agents/trace-random.mjs`(무작위 좌표를 누르고 끔, 시범 보기 없음) — `scripts/benchmark-trace.mjs`. |
-| 데이터·지식 지도 | `design/knowledge.json` K6(필순), `requirements.json` R11~R15, `ga.json` v1.2.0의 관찰·행동 공간과 두 번째 capability. |
-| i18n | `game/i18n/{ko,en}.json`의 `trace.*`(469키 × 2언어)와 `data-i18n*`, 실시간 전환, `tests/trace-view.test.mjs`가 모든 리터럴·동적 키를 검사. |
+| 데이터·지식 지도 | `design/knowledge.json` K6(필순), `requirements.json` R11~R20, `ga.json` v1.3.0의 관찰·행동 공간(`repeat` 포함)과 세 번째 capability(반복 연습). |
+| i18n | `game/i18n/{ko,en}.json`의 `trace.*`·`teacher.*`(523키 × 2언어)와 `data-i18n*`, 실시간 전환, `tests/trace-view.test.mjs`가 모든 리터럴·동적 키를 검사. |
 
 ### 기준선 비교 (`bun scripts/benchmark-trace.mjs`, 과제별 24시드)
 

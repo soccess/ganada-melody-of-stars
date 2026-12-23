@@ -2,7 +2,7 @@
 
 > 흩어진 한글 자모 마흔 개를 제 별자리로 되돌리는 소리의 퍼즐. 그 위에, 손끝으로 자모의 필순을 따라 그리며 별자리를 깨우는 기초단계 게임 **별길 따라쓰기**를 더했습니다.
 > **가락 엔진(Garak Engine) v1.0.0** 위에서 돌아가며, 홍콩대학교 HKUDS의 **Game-Anything** 패키지 규율(순수 규칙 · 지식 지도 · `window.__GA__` v1 · 에이전트 기준선)에 맞춰 빚었습니다.
-> 모두가 쉽게 따라올 수 있도록 **크롬 TTS 읽어주기**, **`?` 버튼의 다섯 단계 쉬운 힌트(글자 조각 몇 개 → 전체 순서 → 정답 자리)**, 따라쓰기의 **별의 속삭임·시범 보기**, 고대비·글자 크기·차분한 화면을 갖췄습니다. → [읽기·화면 지원 안내](docs/special-education.md) · [따라쓰기 설계](docs/tracing.md)
+> 모두가 쉽게 따라올 수 있도록 **크롬 TTS 읽어주기**, **`?` 버튼의 다섯 단계 쉬운 힌트(글자 조각 몇 개 → 전체 순서 → 정답 자리)**, 따라쓰기의 **별의 속삭임·시범 보기**, 고대비·글자 크기·차분한 화면을 갖췄습니다. 무작위 **글쇠 줄세우기**(자모·가~하·초성/중성/종성/종합 음절 정렬)도 더했습니다. **교사 옵션**에서 같은 글자를 **3·5·10회 또는 계속 반복 따라쓰기**, 획 두께, 시범·속삭임 허용, 힌트 최대 단계, 코스 순서 잠금, 진행 초기화를 조절하며, 트리플 A 비주얼 패스로 하늘·유리 UI·따라쓰기 관측 창 캔버스를 새로 빚었습니다. → [읽기·화면 지원 안내](docs/special-education.md) · [따라쓰기 설계](docs/tracing.md) · [교사 옵션 안내](docs/teacher-options.md) · [작업 기록](WORK_LOG.txt)
 
 **▶ 바로 플레이: <https://soccess.github.io/ganada-melody-of-stars/>**
 **▶ 별길 따라쓰기 바로가기: <https://soccess.github.io/ganada-melody-of-stars/game/index.html?screen=trace>**
@@ -59,6 +59,8 @@
 - **별자리 완성 의식.** 마지막 획이 끝나면 별가루가 터지고 완성 카드가 열립니다 — ★ 1~3등급, 정확도, 별빛 점수, `새 기록!` 배지, `시범 보기 도움` 표시, 결과 크롬 TTS 낭독. 이어서 `다음 글자`로 코스를 채워 갑니다.
 - **재미 요소.** 시범 없이 ★★★를 이으면 **연속 별빛**이 쌓이고, 코스를 다 쓰면 **코스 축하 카드**(모은 별·글자 타일·`다음 코스로`), 40자를 다 쓰면 **"마흔 별의 필경사!"**가 열립니다. 홈 카드에는 `새 별 · 첫걸음` 깃발과 모은 별 배지(★ n/120)가 붙습니다.
 - **혼자 쓰기.** `안내 별길` 스위치를 끄면 점선이 사라지고 흐린 윤곽과 시작 별만 남아 기억으로 쓰게 됩니다(설정 저장).
+- **반복 따라쓰기.** 오른쪽 `반복 따라쓰기` 스위치를 켜고 `3회 · 5회 · 10회 · 계속` 중에서 고르면 같은 글자를 정한 횟수만큼 되풀이해 씁니다. 완성 카드의 `같은 글자 또 쓰기 (2/3)` 또는 캔버스에서 `Space`·`Enter`로 다음 반복을 이어 가고, 진행 칩이 `반복 2 / 3`처럼 남은 횟수를 보여 줍니다. 교사 옵션에서도 같은 설정을 바꿀 수 있으며 `?repeat=3`·`?repeat=0` 딥링크로도 열 수 있습니다.
+- **교사 옵션.** 홈의 `교사 옵션` 카드나 일시정지 메뉴에서 반복 횟수, 따라쓰기 획 두께(보통·굵게·아주 굵게), 안내 별길 기본값, 시범 보기·별의 속삭임 허용, 퍼즐 힌트 최대 단계(1~4단계), 코스 순서 잠금, 학습 진행 요약, 따라쓰기 진행 초기화·교사 설정 기본값 복원을 설정합니다. 모든 설정은 기기에 저장되고 즉시 적용됩니다. → [docs/teacher-options.md](docs/teacher-options.md)
 - **특수교육 지원.** `별의 속삭임`(`H`)이 지금 글자의 획 이름·방향을 코치 줄·점선 강조·크롬 TTS로 알려 주고, `시범 보기`(`Space`)는 시범 혜성이 지금 획을 그어 보여 줍니다(별 2개 상한, 모두 시범이면 1개 — 최소 촉진 발판). 실패·시간 제한은 없습니다. 3단계 글자 크기, 고대비, 차분한 화면, 44px 이상 터치 목표, 스크린리더용 캔버스 설명과 `aria-live` 코치가 모두 적용됩니다.
 - **입력.** 태블릿·휴대폰 **손가락 드래그**(Pointer Events + 포인터 캡처 + `touch-action: none` + 병합 이벤트 + 첫 포인터만 추적하는 팜 리젝션), 펜, 마우스. `← →` 이전·다음 글자, `Enter`/`Space` 시범 보기(캔버스 포커스), `Esc` 취소·홈, `H` 속삭임, `R` 다시 듣기, `M` 음소거. 헤더 `EN/한`으로 진행을 유지한 채 실시간 언어 전환.
 - **딥링크.** `?screen=trace` · `?start=trace:vowel-first:0` · `?start=trace:cons-first:3` · `?start=trace:ㅎ` · `?screen=trace&course=vowel-twins&index=5`.
@@ -154,6 +156,24 @@
 - 새 조작부는 44×44 CSS px 이상이며, 설정은 `localStorage["garak.save.v1"].settings`에 저장되어 새로고침 후에도 유지됩니다.
 - 모든 설정은 한국어·English 화면에서 즉시 반영되고, 모달을 다시 열어도 유지됩니다.
 
+### 교사 옵션 (`교사 옵션` 카드 · 일시정지 메뉴)
+
+| 설정 | 선택지 | 효과 |
+| --- | --- | --- |
+| 반복 따라쓰기 | 켜기 / 끄기 + 3회·5회·10회·계속 | 완성 후 같은 글자를 이어서 반복(순수 규칙 `repeat` 행동, `repeatTarget`/`repeatDone`/`iteration` 관찰) |
+| 획 두께 | 보통 / 굵게(×1.18) / 아주 굵게(×1.36) | 따라쓰기 안내 별길·완성 획·시작 별·혜성의 시각 두께 |
+| 안내 별길 보여 주기 | 켜기 / 끄기 | 점선 별길 기본 표시 또는 ‘혼자 쓰기’ |
+| 시범 보기 허용 | 켜기 / 끄기 | 끄면 시범 보기 버튼·`Space`가 잠김 |
+| 별의 속삭임 허용 | 켜기 / 끄기 | 끄면 속삭임 버튼·`H`가 잠김 |
+| 퍼즐 힌트 최대 단계 | 1 / 2 / 3 / 4단계 | `?` 힌트 상한. 4단계는 정답 자리, 1~3단계는 규칙·어원·범위까지만 |
+| 코스 순서 잠금 | 켜기 / 끄기 | 앞 코스를 모두 완성해야 다음 따라쓰기 코스가 열림 |
+| 학습 진행 | 요약 표시 | 따라쓰기 완성 자수·별·연습 횟수·이야기 별 |
+| 진행 초기화 | 두 번 눌러 확인 | 따라쓰기 기록만 초기화(이야기·오늘의 별·설정 유지) |
+| 교사 설정 기본값 | 버튼 | 교사 옵션 항목만 기본값으로 복원 |
+
+- 모든 교사 옵션은 `localStorage["garak.save.v1"].settings`에 저장되며 44px 이상 조작 영역, 키보드 포커스, `aria-checked`/`aria-live` 안내, 고대비·글자 크기 확대를 지원합니다.
+- 자세한 설계와 검증은 [docs/teacher-options.md](docs/teacher-options.md)에 있습니다.
+
 ---
 
 ## 5. 한글 자모 순서 (게임에 담긴 규범)
@@ -242,14 +262,14 @@ HKUDS(홍콩대학교 데이터 인텔리전스 연구실)의 **[Game-Anything](
 
 | Game-Anything 규율 | 이 저장소의 구현 |
 | --- | --- |
-| 패키지 설명 | [`ga.json`](ga.json) v1.3.0 — id, 제목, 버전, 도메인(순서+필순), 지식 목표, 진입점, 뷰포트(데스크톱·태블릿·휴대폰), i18n, 기준선(퍼즐+따라쓰기), `env` 선언(`hintLevel`·`hintsMaxLevel`·`trace*` 관찰, `trace`/`demo`/`retry`/`tip` 행동, capability 2종) |
-| 사용자 요구 보존 | [`requirements.json`](requirements.json) — 원문 `userWords` + 2026-12-17 소유자 요청 2건, R1~R15(특수교육·크롬 TTS·단계별 힌트·따라쓰기 기초단계·태블릿 터치 드래그·배포 포함) |
+| 패키지 설명 | [`ga.json`](ga.json) v1.5.0 — id, 제목, 버전, 도메인(순서+필순+줄세우기+반복 연습), 지식 목표, 진입점, 뷰포트(데스크톱·태블릿·휴대폰), i18n, 기준선(퍼즐+따라쓰기), `env` 선언(`hintLevel`·`hintsMaxLevel`·`trace*`·`traceRepeatTarget`·`traceRepeatDone`·`traceIteration`·`traceRepeatRemaining` 관찰, `trace`/`demo`/`retry`/`repeat`/`tip` 행동, `sortScenarios`, capability 4종) |
+| 사용자 요구 보존 | [`requirements.json`](requirements.json) — 원문 `userWords` + 2026-12-17·2026-12-18 소유자 요청, R1~R24(특수교육·크롬 TTS·단계별 힌트·따라쓰기 기초단계·태블릿 터치 드래그·배포·트리플 A 그래픽·반복 따라쓰기·교사 옵션·작업 기록·글쇠 줄세우기 포함) |
 | 규칙 지도 | [`design/knowledge.json`](design/knowledge.json) — K1~K6(규범 순서, 오개념, 출처, 메커니즘, 검증 + K6 자모 필순) |
 | 기준선 정책 | [`agents/informed.mjs`](agents/informed.mjs)·[`agents/random.mjs`](agents/random.mjs)(퍼즐), [`agents/trace-informed.mjs`](agents/trace-informed.mjs)·[`agents/trace-random.mjs`](agents/trace-random.mjs)(따라쓰기) |
-| 브라우저 API | `window.__GA__` v1(퍼즐) · `window.__GA_TRACE__` v1(따라쓰기), `window.__GA_READY__`, `?seed=`, `?fast=1`, `data-ga-action`(빈자리 `place:<i>`, `hint`), `window.__garakTTS`(테스트·검증용 TTS 내레이터) |
-| 헤드리스 환경 | `GAME_RULES.env` + `scripts/benchmark.mjs`(퍼즐) / `TRACE_RULES.env` + `scripts/benchmark-trace.mjs`(따라쓰기). 두 env 모두 과제·관찰·검증·반사실 변형·보상을 제공 |
+| 브라우저 API | `window.__GA__` v1(퍼즐) · `window.__GA_TRACE__` v1(따라쓰기), `window.__GA_READY__`, `?seed=`, `?fast=1`, `?repeat=3|5|10|0`, `data-ga-action`(빈자리 `place:<i>`, `hint`), `window.__garakTTS`(테스트·검증용 TTS 내레이터) |
+| 헤드리스 환경 | `GAME_RULES.env` + `scripts/benchmark.mjs`(퍼즐) / `TRACE_RULES.env` + `scripts/benchmark-trace.mjs`(따라쓰기). 두 env 모두 과제·관찰·검증·반사실 변형·보상을 제공하며, 따라쓰기 과제는 `repeatTarget`을 spec·관찰·검증 지표에 포함 |
 | 지식 태그 | `actionTags`: 퍼즐은 자모 종류에 따라 `K1~K5`, 따라쓰기는 시작 별·별길 안쪽 이동 `K6:follow` / 잘못된 시작·이탈 `K6:violate` |
-| 앱 국제화 | `game/i18n/ko.json`·`en.json`(원본, 힌트·TTS·접근성·`trace.*` 469키) → `scripts/build-i18n.mjs`가 `bundle.js` 생성, `?lang=`·헤더 `EN/한` 즉시 전환 |
+| 앱 국제화 | `game/i18n/ko.json`·`en.json`(원본, 힌트·TTS·접근성·`trace.*`·`teacher.*`·`sort.*` 604키) → `scripts/build-i18n.mjs`가 `bundle.js` 생성, `?lang=`·헤더 `EN/한` 즉시 전환 |
 | 접근성 지침 | `ga-accessibility`·`ga-ux-flow/accessibility`의 44px 목표, 텍스트 확대, 고대비, 차분한 화면, 상태 메시지, 설정 저장을 [특수교육 지원](docs/special-education.md)과 [따라쓰기](docs/tracing.md)에 반영 |
 
 > 참고: 이 환경에는 Bun과 Node.js가 있어 자체 단위·E2E·기준선 검증과 i18n 빌드 검사를 실행했습니다. `ga` CLI 자체 설치는 하지 않았고, 같은 규약을 따르는 자체 테스트로 검증합니다.
@@ -296,17 +316,19 @@ game_anything/
 ├─ agents/                    # informed · random (퍼즐) · trace-informed · trace-random (따라쓰기)
 ├─ engine/                    # 가락 엔진 (core, dom, i18n, save, canvas, sky, audio, pointer, tts, ga-bridge)
 ├─ game/
-│  ├─ index.html · style.css · main.js · rules.js
-│  ├─ trace.js                # 별길 따라쓰기 화면·컨트롤러(캔버스, Pointer Events, TTS, 축하)
-│  ├─ trace-rules.js          # 따라쓰기 순수 규칙·채점·env·__GA_TRACE__ 브리지
+│  ├─ index.html · style.css · style-trace.css · style-sort.css · themes.js · main.js · rules.js
+│  ├─ trace.js · sort.js        # 별길 따라쓰기·글쇠 줄세우기 화면·컨트롤러(캔버스, Pointer Events, TTS, 축하)
+│  ├─ trace-rules.js · sort-rules.js # 따라쓰기·줄세우기 순수 규칙·채점·env·__GA_TRACE__/__GA_SORT__ 브리지
 │  ├─ data/hangul.js          # 자모 40자·음절 14자·묶음 6종·이야기 6막·무한/오늘 설정·TTS 발음(spoken)
 │  ├─ data/jamo-strokes.js    # 자모 40자 필순 획 데이터(중심선 좌표)·4코스·테마
 │  └─ i18n/{ko,en}.json + bundle.js
 ├─ scripts/                   # build-i18n.mjs · serve.mjs · shots.mjs · shots-trace.mjs · benchmark.mjs · benchmark-trace.mjs · vendor-game-anything.sh
-├─ tests/                     # data-rules.test.mjs · a11y-tts.test.mjs · i18n-engine.test.mjs · trace-rules.test.mjs · trace-view.test.mjs · e2e.mjs
-├─ docs/screenshots/          # README용 스크린숏 (home-*, trace-* 포함)
+├─ tests/                     # data-rules.test.mjs · a11y-tts.test.mjs · i18n-engine.test.mjs · trace-rules.test.mjs · sort-rules.test.mjs · trace-view.test.mjs · e2e.mjs
+├─ docs/screenshots/          # README용 스크린숏 (home-*, trace-*, sort-* 포함)
 ├─ docs/special-education.md  # 특수교육 지원 설계·검증 문서
 ├─ docs/tracing.md            # 별길 따라쓰기 설계·필순 근거·기준선 문서
+├─ docs/teacher-options.md    # 교사 옵션·반복 따라쓰기·그래픽 업그레이드 문서
+├─ WORK_LOG.txt               # 작업 완료마다 누적되는 단일 작업 기록
 └─ vendor/Game-Anything/      # (미커밋) HKUDS/Game-Anything 스파스 체크아웃 (0e13dda)
 ```
 
@@ -316,8 +338,8 @@ game_anything/
 bun install                       # playwright-core (개발용, E2E·스크린숏 전용)
 bun run serve                     # http://127.0.0.1:4173/game/index.html
 bun run build:i18n                # i18n JSON → bundle.js (--check로 최신 여부 확인)
-bun test tests/                   # 단위 테스트 59개 (퍼즐 규칙·힌트 사다리·TTS·i18n·엔진 + 따라쓰기 규칙 15·뷰 i18n 4)
-bun tests/e2e.mjs                 # 실제 Chrome E2E 260개 검사 (서버 실행 중이어야 함)
+bun test tests/                   # 단위 테스트 73개 (퍼즐 규칙·힌트 사다리·TTS·i18n·엔진 + 따라쓰기·줄세우기 규칙·뷰 i18n)
+bun tests/e2e.mjs                 # 실제 Chrome E2E 306개 검사 (서버 실행 중이어야 함)
 bun run benchmark                 # 퍼즐 informed vs random 기준선 비교
 bun run benchmark:trace           # 따라쓰기 informed vs random 기준선 비교
 bun run shots                     # 퍼즐 화면 스크린숏 → shots/ (로컬 Chrome 사용)
@@ -325,7 +347,7 @@ bun run shots:trace               # 따라쓰기 스크린숏 → docs/screensho
 bash scripts/vendor-game-anything.sh  # vendor/Game-Anything 다시 내려받기
 ```
 
-E2E는 이야기 완주·결과·저장, 일시정지·실시간 언어 전환(상태 불변), **다섯 단계 쉬운 힌트 사다리(글자 조각 3개→조각 5개→전체 순서→빈자리→정답)와 단계별 시각 단서**, **크롬 TTS 발화·다시 듣기·미리 듣기**, **접근성 설정(글자 크기·고대비·차분한 화면·속도·자동 읽어주기·목소리)과 새로고침 유지**, 키보드·드래그, 연습 자동 이어가기, 무한 모드 생명 별·최고 기록, 오늘의 별 3가락·공유, 휴대폰(390×844) 넘침 없음·44px 터치 타깃·마흔 글자 완주, 영어 힌트·겹모음 뿌리 강조, 홈 언어 전환·음소거 저장을 확인합니다. 따라쓰기 시나리오(9~11)는 홈 카드 진입·테마 전환, `touch-action:none`·44px 터치 목표, 시작 별 넛지, 마우스 드래그로 ㅏ 3★ 완성·저장·TTS, `시범 보기` 상한 2★와 `다시 쓰기`, `별의 속삭임`, `안내 별길` 토글 저장, 키보드(`Space`/`Esc`/`H`/`←→`/`M`), 실시간 언어 전환(상태 유지), **CDP 터치 드래그**로 태블릿 세로(820×1180)·휴대폰(390×844)에서 ㅏ 3★ 완성, 둘째 손가락 무시(팜 리젝션), 완성 카드 화면 맞춤, 새벽 홀소리 10글자 완주 후 **코스 축하**와 다음 코스(ㄱ) 이동, `window.__GA_TRACE__` v1 스냅숏·관찰을 검증합니다.
+E2E는 이야기 완주·결과·저장, 일시정지·실시간 언어 전환(상태 불변), **다섯 단계 쉬운 힌트 사다리(글자 조각 3개→조각 5개→전체 순서→빈자리→정답)와 단계별 시각 단서**, **크롬 TTS 발화·다시 듣기·미리 듣기**, **접근성 설정(글자 크기·고대비·차분한 화면·속도·자동 읽어주기·목소리)과 새로고침 유지**, 키보드·드래그, 연습 자동 이어가기, 무한 모드 생명 별·최고 기록, 오늘의 별 3가락·공유, 휴대폰(390×844) 넘침 없음·44px 터치 타깃·마흔 글자 완주, 영어 힌트·겹모음 뿌리 강조, 홈 언어 전환·음소거 저장을 확인합니다. 따라쓰기 시나리오(9~12)는 홈 카드 진입·테마 전환, `touch-action:none`·44px 터치 목표, 시작 별 넛지, 마우스 드래그로 ㅏ 3★ 완성·저장·TTS, `시범 보기` 상한 2★와 `다시 쓰기`, `별의 속삭임`, `안내 별길` 토글 저장, 키보드(`Space`/`Esc`/`H`/`←→`/`M`), 실시간 언어 전환(상태 유지), **CDP 터치 드래그**로 태블릿 세로(820×1180)·휴대폰(390×844)에서 ㅏ 3★ 완성, 둘째 손가락 무시(팜 리젝션), 완성 카드 화면 맞춤, 새벽 홀소리 10글자 완주 후 **코스 축하**와 다음 코스(ㄱ) 이동, `window.__GA_TRACE__` v1 스냅숏·관찰, **교사 옵션(홈 카드·모달 화면 맞춤·44px 목표·설정 저장)**, **3회 반복 따라쓰기(완성 카드 ‘또 쓰기’, 반복 칩 1/3→3/3, `plays` 3회 기록)**, 시범 보기 잠금, 코스 순서 잠금, 힌트 최대 2단계 상한(정답 자리 미공개)을 검증합니다.
 
 ## 10. 배포
 
