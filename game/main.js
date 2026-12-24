@@ -142,7 +142,7 @@
   const engine = new Garak.core.Engine({ maxDt: 0.05 });
   engine.add({
     update(dt) {
-      sky.render(dt);
+      sky.render(dt, CALM);
       particles.update(dt);
     },
     render() {
@@ -2515,7 +2515,8 @@
     const syncControls = () => {
       ['traceRepeat', 'traceGuide', 'allowDemo', 'allowWhisper', 'lockCourses'].forEach((k) => {
         const sw = modal.querySelector('[data-teacher-toggle="' + k + '"]');
-        if (sw) sw.setAttribute('aria-checked', String(save.settings[k] !== false && (k === 'traceRepeat' || k === 'lockCourses' ? save.settings[k] === true : true)));
+        const checked = (k === 'traceRepeat' || k === 'lockCourses') ? save.settings[k] === true : save.settings[k] !== false;
+        if (sw) sw.setAttribute('aria-checked', String(checked));
       });
       const setSeg = (kind, val) => {
         modal.querySelectorAll('[data-teacher-seg="' + kind + '"]').forEach((b) => {

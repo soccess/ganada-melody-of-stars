@@ -90,6 +90,9 @@
       this.galaxy = [];
       this.constellations = [];
       this.lights = [];
+      this.lanterns = [];
+      this.clouds = [];
+      this.calm = false;
       this.nextShoot = 3.5;
       this.rng = new Rng(424242);
       this.glowWhite = makeGlowSprite('#ffffff');
@@ -169,16 +172,44 @@
       ];
       // Tiny warm lanterns along the nearest ridge.
       this.lights = [];
-      for (let i = 0; i < 26; i++) {
+      for (let i = 0; i < 28; i++) {
         this.lights.push({
-          x: 0.04 + rng.next() * 0.92,
+          x: 0.03 + rng.next() * 0.94,
           phase: rng.next() * Math.PI * 2,
           speed: 0.6 + rng.next() * 1.6,
-          size: 2 + rng.next() * 2.4,
+          size: 2 + rng.next() * 2.5,
           hue: rng.next() < 0.3 ? 1 : 0,
           alpha: 0.45 + rng.next() * 0.45,
         });
       }
+      // Rising golden sky lanterns drifting gently above the horizon mist.
+      this.lanterns = [];
+      for (let i = 0; i < 11; i++) {
+        this.lanterns.push({
+          x: 0.06 + rng.next() * 0.88,
+          y: 0.42 + rng.next() * 0.46,
+          speed: 0.008 + rng.next() * 0.012,
+          sway: 0.012 + rng.next() * 0.02,
+          phase: rng.next() * Math.PI * 2,
+          size: 2.2 + rng.next() * 2.8,
+          alpha: 0.38 + rng.next() * 0.42,
+        });
+      }
+      // Wispy nocturnal horizon clouds for soft atmospheric depth.
+      this.clouds = [];
+      for (let i = 0; i < 5; i++) {
+        this.clouds.push({
+          x: rng.next(),
+          y: 0.64 + rng.next() * 0.19,
+          rx: 0.18 + rng.next() * 0.18,
+          ry: 0.035 + rng.next() * 0.03,
+          speed: 0.003 + rng.next() * 0.004,
+          alpha: 0.045 + rng.next() * 0.04,
+        });
+      }
+    }
+    setCalm(calm) {
+      this.calm = !!calm;
     }
     setTheme(name, options) {
       const o = options || {};
@@ -239,10 +270,12 @@
           this.to = null;
         }
       }
-      this.nextShoot -= dt;
-      if (this.nextShoot <= 0) {
-        this.shoot(1);
-        this.nextShoot = 5 + this.rng.next() * 6;
+      if (!this.calm) {
+        this.nextShoot -= dt;
+        if (this.nextShoot <= 0) {
+          this.shoot(1);
+          this.nextShoot = 4.2 + this.rng.next() * 5.2;
+        }
       }
       for (let i = this.shooting.length - 1; i >= 0; i--) {
         const s = this.shooting[i];
@@ -369,48 +402,54 @@
       ctx.restore();
     }
     _drawCelestial(ctx, w, h, pal, t) {
-      const cx = w * 0.86;
-      const cy = h * 0.16;
-      const r = Math.max(11, Math.min(w, h) * 0.038);
+      const cx = w * 0.885;
+      const cy = h * 0.135;
+      const r = Math.max(11, Math.min(w, h) * 0.033);
       ctx.save();
-      // wide atmospheric halo
+      // wide atmospheric halo + lunar corona ring
       ctx.globalCompositeOperation = 'lighter';
-      const halo = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 6.5);
-      halo.addColorStop(0, rgbToCss(mixRgb(pal.glow, pal.star, 0.5), 0.3));
-      halo.addColorStop(0.34, rgbToCss(pal.glow, 0.1));
+      const halo = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 6.8);
+      halo.addColorStop(0, rgbToCss(mixRgb(pal.glow, pal.star, 0.5), 0.28));
+      halo.addColorStop(0.28, rgbToCss(pal.glow, 0.11));
+      halo.addColorStop(0.55, rgbToCss(pal.nebulaA, 0.045));
       halo.addColorStop(1, rgbToCss(pal.glow, 0));
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 6.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * 6.8, 0, Math.PI * 2);
       ctx.fill();
-      // thin orbit ring
+      ctx.strokeStyle = rgbToCss(pal.ring, 0.1 + 0.04 * Math.sin(t * 0.6));
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * (1.85 + 0.05 * Math.sin(t * 0.55)), 0, Math.PI * 2);
+      ctx.stroke();
+      // thin orbit ring + companion star (isolated save/restore)
+      ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(-0.35 + Math.sin(t * 0.05) * 0.04);
-      ctx.strokeStyle = rgbToCss(pal.ring, 0.2);
+      ctx.strokeStyle = rgbToCss(pal.ring, 0.22);
       ctx.lineWidth = 1;
-      ctx.setLineDash([2, 9]);
+      ctx.setLineDash([2, 8]);
       ctx.beginPath();
-      ctx.ellipse(0, 0, r * 2.55, r * 0.74, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, r * 2.7, r * 0.78, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      // a tiny companion star on the orbit
-      const oa = t * 0.12;
-      const ox = Math.cos(oa) * r * 2.55;
-      const oy = Math.sin(oa) * r * 0.74;
-      ctx.globalAlpha = 0.85;
-      ctx.drawImage(this.glowWhite, ox - 9, oy - 9, 18, 18);
-      ctx.fillStyle = rgbToCss(pal.star, 0.95);
+      const oa = t * 0.16;
+      const ox = Math.cos(oa) * r * 2.7;
+      const oy = Math.sin(oa) * r * 0.78;
+      ctx.globalAlpha = 0.88;
+      ctx.drawImage(this.glowWhite, ox - 10, oy - 10, 20, 20);
+      ctx.fillStyle = rgbToCss(pal.star, 0.96);
       ctx.beginPath();
       ctx.arc(ox, oy, 1.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.restore();
       // luminous disc
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
       const disc = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-      disc.addColorStop(0, rgbToCss(mixRgb(pal.star, [255, 255, 255], 0.32), 0.96));
+      disc.addColorStop(0, rgbToCss(mixRgb(pal.star, [255, 255, 255], 0.35), 0.96));
       disc.addColorStop(0.55, rgbToCss(mixRgb(pal.star, pal.ring, 0.6), 0.9));
-      disc.addColorStop(1, rgbToCss(mixRgb(pal.ring, pal.glow, 0.6), 0.7));
+      disc.addColorStop(1, rgbToCss(mixRgb(pal.ring, pal.glow, 0.6), 0.72));
       ctx.fillStyle = disc;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -420,11 +459,11 @@
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.clip();
-      ctx.fillStyle = rgbToCss(pal.skyMid, 0.23);
+      ctx.fillStyle = rgbToCss(pal.skyMid, 0.25);
       ctx.beginPath();
       ctx.arc(cx + r * 0.42, cy + r * 0.28, r * 0.94, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = rgbToCss(pal.skyMid, 0.14);
+      ctx.fillStyle = rgbToCss(pal.skyMid, 0.15);
       ctx.beginPath();
       ctx.arc(cx - r * 0.28, cy - r * 0.18, r * 0.2, 0, Math.PI * 2);
       ctx.arc(cx + r * 0.12, cy - r * 0.42, r * 0.1, 0, Math.PI * 2);
@@ -448,9 +487,21 @@
         const col = s.warm ? pal.star : mixRgb(pal.star, pal.ring, 0.5);
         if (s.big) {
           const sp = s.warm ? this.glowWarm : this.glowWhite;
-          const size = s.r * 16 * (0.85 + 0.25 * tw);
+          const size = s.r * 17 * (0.85 + 0.25 * tw);
           ctx.globalAlpha = a * 0.85;
           ctx.drawImage(sp, x - size / 2, y - size / 2, size, size);
+          // crisp diffraction cross spikes on brightest stars
+          if (s.r > 1.85) {
+            const spike = s.r * 6.5 * (0.75 + 0.25 * tw);
+            ctx.strokeStyle = rgbToCss(col, a * 0.55);
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(x - spike, y);
+            ctx.lineTo(x + spike, y);
+            ctx.moveTo(x, y - spike);
+            ctx.lineTo(x, y + spike);
+            ctx.stroke();
+          }
           ctx.globalAlpha = a;
           ctx.fillStyle = rgbToCss(col);
           ctx.beginPath();
@@ -466,6 +517,51 @@
       }
       ctx.restore();
     }
+    _drawClouds(ctx, w, h, pal, dt) {
+      if (!this.clouds.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const c of this.clouds) {
+        if (!this.calm) c.x = (c.x + c.speed * dt) % 1.4;
+        const cx = (c.x - 0.2) * w;
+        const cy = c.y * h;
+        const rx = w * c.rx;
+        const ry = h * c.ry;
+        ctx.globalAlpha = c.alpha * 1.45;
+        ctx.drawImage(this.glowWarm, cx - rx, cy - ry, rx * 2, ry * 2);
+      }
+      ctx.restore();
+      void pal;
+    }
+    _drawLanterns(ctx, w, h, pal, t, dt) {
+      if (!this.lanterns.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const l of this.lanterns) {
+        if (!this.calm) {
+          l.y -= l.speed * dt;
+          if (l.y < 0.24) {
+            l.y = 0.92;
+            l.x = 0.05 + this.rng.next() * 0.9;
+          }
+        }
+        const x = (l.x + Math.sin(t * 0.48 + l.phase) * l.sway) * w;
+        const y = l.y * h;
+        const fade = l.y > 0.78 ? (0.94 - l.y) / 0.16 : l.y < 0.36 ? (l.y - 0.24) / 0.12 : 1;
+        const flick = 0.72 + 0.28 * Math.sin(t * 2.4 + l.phase);
+        const a = clamp(fade, 0, 1) * l.alpha * flick;
+        if (a <= 0.01) continue;
+        const gs = l.size * 11;
+        ctx.globalAlpha = a * 0.7;
+        ctx.drawImage(this.glowWarm, x - gs / 2, y - gs / 2, gs, gs);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = rgbToCss(mixRgb(pal.glow, pal.star, 0.55), 0.95);
+        ctx.beginPath();
+        ctx.ellipse(x, y, l.size * 0.62, l.size * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     _drawShooting(ctx, pal) {
       if (!this.shooting.length) return;
       ctx.save();
@@ -477,18 +573,24 @@
         const tx = s.x - s.vx * s.len * s.life;
         const ty = s.y - s.vy * s.len * s.life;
         const g = ctx.createLinearGradient(s.x, s.y, tx, ty);
-        g.addColorStop(0, rgbToCss(pal.star, 0.95 * a));
-        g.addColorStop(0.4, rgbToCss(pal.glow, 0.4 * a));
+        g.addColorStop(0, rgbToCss(pal.star, 0.98 * a));
+        g.addColorStop(0.28, rgbToCss(pal.ring, 0.62 * a));
+        g.addColorStop(0.65, rgbToCss(pal.glow, 0.22 * a));
         g.addColorStop(1, rgbToCss(pal.glow, 0));
         ctx.strokeStyle = g;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
         ctx.lineTo(tx, ty);
         ctx.stroke();
-        ctx.globalAlpha = a * 0.9;
+        // subtle wide glow sheath
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 7;
+        ctx.globalAlpha = a * 0.26;
+        ctx.stroke();
+        ctx.globalAlpha = a * 0.95;
         const sp = this.glowWhite;
-        const size = 26;
+        const size = 30;
         ctx.drawImage(sp, s.x - size / 2 - 1.5, s.y - size / 2, size, size);
         ctx.globalAlpha = 1;
       }
@@ -647,10 +749,10 @@
       return h * ridge.base - v * h * ridge.amp;
     }
     _drawPavilion(ctx, w, h, pal, t) {
-      const xNorm = 0.82;
+      const xNorm = w >= 900 ? 0.905 : 0.84;
       const px = w * xNorm;
       const py = this._ridgeY(2, xNorm, w, h) + 2;
-      const bw = clamp(Math.min(w, h) * 0.06, 26, 64);
+      const bw = clamp(Math.min(w, h) * 0.056, 24, 58);
       const bh = bw * 0.95;
       const flick = 0.82 + 0.18 * Math.sin(t * 2.2);
       ctx.save();
@@ -751,11 +853,13 @@
       ctx.restore();
       void pal;
     }
-    render(dt) {
-      const step = Math.min(dt || 0.016, 0.05);
+    render(dt, calm) {
+      if (calm !== undefined) this.calm = !!calm;
+      const rawStep = Math.min(dt || 0.016, 0.05);
+      const step = this.calm ? rawStep * 0.08 : rawStep;
       this.time += step;
       this.resize(false);
-      this._update(step);
+      this._update(this.calm ? rawStep : step);
       const ctx = this.ctx;
       const w = this.w;
       const h = this.h;
@@ -772,7 +876,9 @@
       this._drawAurora(ctx, w, h, pal, t);
       this._drawShooting(ctx, pal);
       this._drawRings(ctx, w, h, pal, t);
+      this._drawClouds(ctx, w, h, pal, step);
       this._drawMotes(ctx, w, h, pal, t, step);
+      this._drawLanterns(ctx, w, h, pal, t, step);
       this._drawMountains(ctx, w, h, pal, t);
       this._drawVillage(ctx, w, h, pal, t);
     }

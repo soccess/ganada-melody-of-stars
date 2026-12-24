@@ -1,6 +1,6 @@
 {
   "name": "ganada-melody-of-stars",
-  "version": "1.3.0",
+  "version": "1.5.0",
   "private": true,
   "description": "가나다: 별의 가락 — a AAA-crafted Hangul jamo ordering and star-path tracing game on the Garak Engine, with repeat tracing, teacher options and Game-Anything package conventions.",
   "type": "module",

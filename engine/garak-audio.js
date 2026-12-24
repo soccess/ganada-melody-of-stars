@@ -460,6 +460,29 @@
       src.start(time, Math.random() * 0.4);
       src.stop(time + dur + 0.05);
     }
+    _noiseSweep(time, vol, dur, fStart, fEnd, type, q, attack, destination) {
+      const ctx = this.ctx;
+      if (!this.noiseBuffer) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = type || 'bandpass';
+      const sFreq = Math.max(80, fStart || 1600);
+      const eFreq = Math.max(80, fEnd || sFreq);
+      filter.frequency.setValueAtTime(sFreq, time);
+      filter.frequency.exponentialRampToValueAtTime(eFreq, time + Math.max(0.015, dur));
+      filter.Q.value = q == null ? 1.4 : q;
+      const g = ctx.createGain();
+      const atk = Math.min(dur * 0.45, Math.max(0.003, attack == null ? 0.008 : attack));
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(Math.max(0.0002, vol), time + atk);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(atk + 0.01, dur));
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(destination || this.sfxBus);
+      src.start(time, Math.random() * 0.65);
+      src.stop(time + dur + 0.05);
+    }
 
     // ---- SFX ---------------------------------------------------------------
     _ordinalMidi(ordinal) {
@@ -610,15 +633,34 @@
             } else if (kind === 'spark') {
               const i = clamp(d.ordinal || 0, 0, 8);
               const midi = cfg.root + 24 + penta[i % 5] + 12 * Math.floor(i / 5);
-              this._bell(midiToFreq(midi), now, 0.068, 0.28, this.sfxBus);
-              this._noise(now, 0.024, 0.055, 3600 + i * 280, 'bandpass');
+              this._bell(midiToFreq(midi), now, 0.056, 0.26, this.sfxBus);
+              this._noiseSweep(now, 0.018, 0.05, 3400 + i * 240, 2600 + i * 200, 'bandpass', 1.6, 0.006);
             } else if (kind === 'start') {
-              this._sfxTone(cfg.root + 19, 0, 0.04, 0.22, 'sine');
-              this._noise(now, 0.022, 0.09, 4200, 'bandpass');
+              // Tactile pen/brush touchdown on hanji paper + warm celestial resonance.
+              this._sfxTone(cfg.root + 12, 0, 0.145, 0.072, 'sine', cfg.root - 2);
+              this._noiseSweep(now, 0.14, 0.068, 2850, 1050, 'bandpass', 1.45, 0.004);
+              this._noiseSweep(now + 0.006, 0.055, 0.05, 5200, 3200, 'highpass', 0.9, 0.004);
+              this._bell(midiToFreq(cfg.root + 19), now + 0.005, 0.068, 0.34, this.sfxBus);
+            } else if (kind === 'touch') {
+              // Instant gentle felt-tip paper contact when the finger lands outside the start star.
+              this._sfxTone(cfg.root + 7, 0, 0.05, 0.055, 'sine', cfg.root - 3);
+              this._noiseSweep(now, 0.085, 0.048, 2100, 920, 'bandpass', 1.35, 0.004);
+            } else if (kind === 'write') {
+              // Speed- & progress-responsive hanji paper/brush drag friction grain.
+              const sp = clamp(d.speed == null ? 0.45 : d.speed, 0, 1);
+              const pr = clamp(d.prog == null ? 0.3 : d.prog, 0, 1);
+              const dur = 0.052 + sp * 0.036;
+              const f0 = 1480 + sp * 1350 + pr * 680;
+              const f1 = f0 * (0.76 + sp * 0.18);
+              this._noiseSweep(now, 0.052 + sp * 0.065, dur, f0, f1, 'bandpass', 1.8 + sp * 0.7, 0.01);
+              this._noiseSweep(now, 0.02 + sp * 0.024, dur * 0.85, 4500 + sp * 1400, 3600 + sp * 1000, 'highpass', 0.8, 0.009);
+            } else if (kind === 'lift') {
+              // Delicate airy brush lift off the paper mid-stroke.
+              this._noiseSweep(now, 0.042, 0.052, 3400, 5400, 'highpass', 0.8, 0.005);
             } else if (kind === 'nudge') {
               // Soft, low and never harsh: a gentle "over here" cue, not a buzzer.
-              this._sfxTone(cfg.root - 5, 0, 0.06, 0.2, 'triangle');
-              this._sfxTone(cfg.root - 8, 0.12, 0.05, 0.24, 'triangle');
+              this._sfxTone(cfg.root - 5, 0.045, 0.06, 0.2, 'triangle');
+              this._sfxTone(cfg.root - 8, 0.155, 0.05, 0.24, 'triangle');
             } else if (kind === 'mid') {
               const midi = cfg.root + 19;
               this._bell(midiToFreq(midi), now, 0.1, 0.65, this.sfxBus);
@@ -684,6 +726,15 @@
     traceStart() {
       this.sfx('trace', { kind: 'start' });
     }
+    traceTouch() {
+      this.sfx('trace', { kind: 'touch' });
+    }
+    traceWrite(speed, prog) {
+      this.sfx('trace', { kind: 'write', speed, prog });
+    }
+    traceLift() {
+      this.sfx('trace', { kind: 'lift' });
+    }
     traceNote(ordinal) {
       this.sfx('trace', { kind: 'stroke', ordinal });
     }
@@ -695,6 +746,13 @@
     }
     traceOff() {
       this.sfx('trace', { kind: 'off' });
+    }
+    sortTouch() {
+      const ctx = this._sfxReady();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      this._sfxTone(76, 0, 0.048, 0.05, 'sine', 64);
+      this._noiseSweep(now, 0.04, 0.036, 2600, 1400, 'bandpass', 1.5, 0.003);
     }
     sortPick(i) {
       this.sfx('place', { ordinal: i, combo: 0 });

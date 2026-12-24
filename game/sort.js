@@ -474,6 +474,8 @@
       } else return;
       const tile = tileById(tileId);
       if (!tile) return;
+      host.unlockAudio();
+      if (host.audio && typeof host.audio.sortTouch === 'function') host.audio.sortTouch();
       st.drag = {
         pointerId: ev.pointerId,
         tileId,

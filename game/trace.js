@@ -63,7 +63,11 @@
       nudgeFx: 0,
       hintFx: 0,
       burstFx: [],
+      touchFx: [],
+      sweepFx: [],
+      demoTrail: [],
       sparks: [],
+      motes: [],
       celebrateAt: 0,
       celebrateCourse: null,
       celebrateOpen: false,
@@ -77,6 +81,7 @@
       bgStars: [],
       lastSpark: null,
       lastDragSound: null,
+      lastWriteSound: null,
       lastOffSoundMs: 0,
       midPlayedStroke: -1,
       demoSparkT: 0,
@@ -102,6 +107,9 @@
       };
       for (let i = 0; i < 92; i++) {
         st.bgStars.push({ x: next(), y: next(), r: 0.55 + next() * 1.55, p: next() * TAU, a: 0.16 + next() * 0.4 });
+      }
+      for (let i = 0; i < 22; i++) {
+        st.motes.push({ x: next(), y: next(), r: 0.9 + next() * 1.8, speed: 0.012 + next() * 0.024, sway: 0.008 + next() * 0.018, p: next() * TAU, a: 0.14 + next() * 0.24, warm: next() < 0.65 });
       }
     })();
 
@@ -763,6 +771,7 @@
     function cancelDemo(quiet) {
       if (!st.demo) return;
       st.demo = null;
+      st.demoTrail = [];
       st.demoSparkT = 0;
       if (!quiet) setCoach(defaultCoach(), '', 0, 'default:cancel');
     }
@@ -786,6 +795,9 @@
       st.ink = [];
       st.sparks = [];
       st.burstFx = [];
+      st.touchFx = [];
+      st.sweepFx = [];
+      st.demoTrail = [];
       st.hintFx = 0;
       st.nudgeFx = 0;
       st.celebrateAt = 0;
@@ -795,6 +807,7 @@
       st.pointerId = null;
       st.lastSpark = null;
       st.lastDragSound = null;
+      st.lastWriteSound = null;
       st.lastOffSoundMs = 0;
       st.midPlayedStroke = -1;
       hideDone();
@@ -873,9 +886,16 @@
       st.ink = [];
       st.sparks = [];
       st.burstFx = [];
+      st.touchFx = [];
+      st.sweepFx = [];
+      st.demoTrail = [];
       st.hintFx = 0;
       st.nudgeFx = 0;
+      st.lastSpark = null;
       st.lastDragSound = null;
+      st.lastWriteSound = null;
+      st.lastOffSoundMs = 0;
+      st.midPlayedStroke = -1;
       st.pendingCelebrateCourse = null;
       hideDone();
       renderAll(false);
@@ -893,10 +913,18 @@
       st.ink = [];
       st.sparks = [];
       st.burstFx = [];
+      st.touchFx = [];
+      st.sweepFx = [];
+      st.demoTrail = [];
       st.hintFx = 0;
       st.nudgeFx = 0;
       st.lastResult = null;
       st.pointerId = null;
+      st.lastSpark = null;
+      st.lastDragSound = null;
+      st.lastWriteSound = null;
+      st.lastOffSoundMs = 0;
+      st.midPlayedStroke = -1;
       hideDone();
       handleResult(res);
       renderAll(false);
@@ -947,15 +975,23 @@
       const cur = st.S.repeatTarget == null ? 1 : st.S.repeatTarget;
       if (want !== cur) {
         const ch = st.ch;
-        st.seed = ((st.seed + 1) >>> 0) || 1;
+        st.seed = nextSeed();
         bridge.reset({ seed: st.seed, scenario: 'course', course: st.courseId, ch, difficulty: 1, repeatTarget: want });
         st.S = bridge.state();
         st.ink = [];
         st.sparks = [];
         st.burstFx = [];
+        st.touchFx = [];
+        st.sweepFx = [];
+        st.demoTrail = [];
         st.hintFx = 0;
         st.nudgeFx = 0;
         st.lastResult = null;
+        st.lastSpark = null;
+        st.lastDragSound = null;
+        st.lastWriteSound = null;
+        st.lastOffSoundMs = 0;
+        st.midPlayedStroke = -1;
         st.pendingCelebrateCourse = null;
         hideDone();
         setCoach(defaultCoach(), '', 0, 'default:settings');
@@ -992,6 +1028,7 @@
       const c = R.helpers.strokeCache(st.ch)[si];
       const dur = host.getCalm() ? 0.5 : clamp(c.length / 95 + 0.4, 0.95, 2.3);
       st.demo = { stroke: si, t: 0, dur };
+      st.demoTrail = [];
       st.demoSparkT = 0;
       st.ink = [];
       host.audio.click();
@@ -1066,6 +1103,7 @@
       st.hintFx = 0;
       st.lastSpark = null;
       st.lastDragSound = null;
+      st.lastWriteSound = null;
       st.lastOffSoundMs = 0;
       st.midPlayedStroke = -1;
       // stroke ordinal = motif offset by the glyph's place in its course → each jamo sings its own phrase
@@ -1075,7 +1113,8 @@
       const end = stroke.pts[stroke.pts.length - 1];
       const vp = viewportOf(end[0], end[1]);
       const fx = host.fxColors();
-      st.burstFx.push({ x: end[0], y: end[1], t: 0, dur: 0.5, kind: 'ring' });
+      st.sweepFx.push({ stroke: ev.index, t: 0, dur: 0.58 });
+      st.burstFx.push({ x: end[0], y: end[1], t: 0, dur: 0.55, kind: 'ring' });
       if (!host.getCalm()) {
         st.burstFx.push({ x: end[0], y: end[1], t: 0, dur: 0.7, kind: 'flash' });
         if (host.particles) {
@@ -1205,6 +1244,7 @@
             host.audio.traceStart();
             break;
           case 'nudge':
+            if (ev.reason === 'start' && typeof host.audio.traceTouch === 'function') host.audio.traceTouch();
             host.audio.traceNudge();
             st.ink = [];
             if (ev.reason === 'start') {
@@ -1222,6 +1262,7 @@
             onGlyphDone(ev.result);
             break;
           case 'lift':
+            if (typeof host.audio.traceLift === 'function') host.audio.traceLift();
             break;
           case 'repeat':
             host.audio.traceStart();
@@ -1280,8 +1321,20 @@
       const res = bridge.step({ type: 'trace', event: 'down', x: pt.x, y: pt.y });
       if (res.ok) st.S = bridge.state();
       const tracingNow = !!(st.S && st.S.tracing);
-      st.lastDragSound = tracingNow ? { x: pt.x, y: pt.y, prog: st.S.prog, t: nowMs() } : null;
-      if (tracingNow) st.ink.push({ x: pt.x, y: pt.y, on: true, stroke: st.S.stroke });
+      const tDown = nowMs();
+      st.lastDragSound = tracingNow ? { x: pt.x, y: pt.y, prog: st.S.prog, t: tDown } : null;
+      st.lastWriteSound = tracingNow ? { x: pt.x, y: pt.y, t: tDown } : null;
+      st.touchFx.push({ x: pt.x, y: pt.y, t: 0, dur: tracingNow ? 0.56 : 0.36, hit: tracingNow });
+      if (st.touchFx.length > 8) st.touchFx.shift();
+      if (tracingNow && !host.getCalm()) {
+        const fx = host.fxColors();
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * TAU + Math.random() * 0.45;
+          const sp = 18 + Math.random() * 34;
+          st.sparks.push({ x: pt.x, y: pt.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 8, life: 0.34 + Math.random() * 0.22, max: 0.56, size: 1 + Math.random() * 1.2, color: i % 2 ? '#fff7e0' : fx.colors[i % fx.colors.length], star: i % 3 === 0 });
+        }
+      }
+      if (tracingNow) st.ink.push({ x: pt.x, y: pt.y, on: true, stroke: st.S.stroke, speed: 0.35 });
       handleResult(res);
       if (tracingNow) st.coach.until = 0;
     }
@@ -1300,18 +1353,27 @@
       if (after.finished || after.completed.length > before.completed.length) {
         // stroke finished inside handleResult → trail is cleared there
       } else {
-        st.ink.push({ x: pt.x, y: pt.y, on: onPath, stroke: after.stroke });
-        if (st.ink.length > 90) st.ink.shift();
+        const ws = st.lastWriteSound;
+        const tNow = nowMs();
+        const wDist = ws ? Math.hypot(pt.x - ws.x, pt.y - ws.y) : 0;
+        const wDt = ws ? Math.max(8, tNow - ws.t) : 16;
+        const speedNorm = clamp((wDist / wDt) / 0.22, 0.15, 1);
+        st.ink.push({ x: pt.x, y: pt.y, on: onPath, stroke: after.stroke, speed: speedNorm });
+        if (st.ink.length > 96) st.ink.shift();
         if (onPath) {
+          // continuous tactile hanji-paper brush friction while dragging
+          if ((!ws || (wDist >= 2.0 && wDt >= 34)) && typeof host.audio.traceWrite === 'function') {
+            st.lastWriteSound = { x: pt.x, y: pt.y, t: tNow };
+            host.audio.traceWrite(speedNorm, after.prog);
+          }
           const ds = st.lastDragSound;
-          const tNow = nowMs();
           if (after.prog >= 0.5 && before.prog < 0.5 && st.midPlayedStroke !== after.stroke) {
             st.midPlayedStroke = after.stroke;
             host.audio.traceMid();
           }
           const dist = ds ? Math.hypot(pt.x - ds.x, pt.y - ds.y) : Infinity;
           const dProg = ds ? Math.max(0, after.prog - ds.prog) : 1;
-          if (!ds || ((dist >= 5.5 || dProg >= 0.09) && tNow - ds.t >= 65)) {
+          if (!ds || ((dist >= 6.4 || dProg >= 0.11) && tNow - ds.t >= 82)) {
             st.lastDragSound = { x: pt.x, y: pt.y, prog: after.prog, t: tNow };
             const noteIdx = Math.min(8, Math.floor(clamp(after.prog, 0, 0.999) * 9));
             host.audio.traceSpark(noteIdx);
@@ -1374,6 +1436,7 @@
       st.pointerId = null;
       st.ink = [];
       st.lastDragSound = null;
+      st.lastWriteSound = null;
       try {
         canvas.releasePointerCapture(id);
       } catch (err) {
@@ -1623,6 +1686,93 @@
       }
       ctx.restore();
 
+      // observatory brass corner filigree + drifting ambient embers
+      if (!HC) {
+        const inset = m.compact ? 14 : 20;
+        const arm = m.compact ? 18 : 26;
+        ctx.save();
+        ctx.strokeStyle = hexA(accent, 0.26);
+        ctx.lineWidth = 1.2;
+        const corners = [
+          [inset, inset, 1, 1],
+          [m.w - inset, inset, -1, 1],
+          [inset, m.h - inset, 1, -1],
+          [m.w - inset, m.h - inset, -1, -1],
+        ];
+        for (const [cx0, cy0, dx, dy] of corners) {
+          ctx.beginPath();
+          ctx.moveTo(cx0, cy0 + dy * arm);
+          ctx.lineTo(cx0, cy0 + dy * 6);
+          ctx.quadraticCurveTo(cx0, cy0, cx0 + dx * 6, cy0);
+          ctx.lineTo(cx0 + dx * arm, cy0);
+          ctx.stroke();
+          ctx.fillStyle = hexA(accent, 0.52);
+          ctx.beginPath();
+          ctx.arc(cx0 + dx * 4.5, cy0 + dy * 4.5, 1.4, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+        if (!CALM && st.motes.length) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (const mt of st.motes) {
+            const mx = (mt.x + Math.sin(tsec * 0.5 + mt.p) * mt.sway) * m.w;
+            const my = (((mt.y - tsec * mt.speed) % 1) + 1) % 1 * m.h;
+            const tw = 0.45 + 0.55 * Math.sin(tsec * 1.4 + mt.p);
+            ctx.globalAlpha = mt.a * tw;
+            ctx.fillStyle = mt.warm ? accent : accent2;
+            ctx.beginPath();
+            ctx.arc(mx, my, mt.r, 0, TAU);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // sacred rotating mandala & constellation connectors when the glyph is finished
+      if (S.finished && !HC) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(m.cx, m.cy);
+        ctx.rotate(CALM ? 0 : tsec * 0.08);
+        const mr = Math.min(m.size * 0.62, Math.min(m.w, m.h) * 0.42);
+        const mg = ctx.createRadialGradient(0, 0, mr * 0.1, 0, 0, mr * 1.15);
+        mg.addColorStop(0, hexA(accent, 0.22));
+        mg.addColorStop(0.55, hexA(accent2, 0.08));
+        mg.addColorStop(1, hexA(accent, 0));
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(0, 0, mr * 1.15, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = hexA(accent, 0.22);
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * mr * 0.72, Math.sin(a) * mr * 0.72);
+          ctx.lineTo(Math.cos(a) * mr * 1.02, Math.sin(a) * mr * 1.02);
+          ctx.stroke();
+        }
+        ctx.restore();
+        if (g.strokes.length > 1) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = hexA(warm, 0.26);
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath();
+          for (let i = 0; i < g.strokes.length - 1; i++) {
+            const pA = g.strokes[i].pts[g.strokes[i].pts.length - 1];
+            const pB = g.strokes[i + 1].pts[0];
+            ctx.moveTo(m.ox + pA[0] * m.s, m.oy + pA[1] * m.s);
+            ctx.lineTo(m.ox + pB[0] * m.s, m.oy + pB[1] * m.s);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      }
+
       // --- glyph strokes --------------------------------------------------------
       const strokeW = (i) => g.sw * m.s * swMul;
       const caches = R.helpers.strokeCache(st.ch);
@@ -1727,7 +1877,7 @@
         ctx.stroke();
         ctx.restore();
 
-        // direction chevrons along the guide path (writing-order cues)
+        // direction chevrons along the guide path (animated marching writing-order cues)
         if (st.guide) {
           ctx.save();
           for (let ci = 0; ci < 3; ci++) {
@@ -1740,9 +1890,12 @@
             const bx = m.ox + p1.x * m.s;
             const by = m.oy + p1.y * m.s;
             const ang = Math.atan2(by - ay, bx - ax);
-            const sz = Math.max(4.5, strokeW(cur) * 0.24);
+            const wave = CALM ? 1 : 0.58 + 0.42 * Math.sin(tsec * 4.2 - ci * 1.2);
+            const sz = Math.max(4.5, strokeW(cur) * 0.24) * (CALM ? 1 : 0.94 + 0.14 * wave);
+            ctx.save();
             ctx.translate(ax, ay);
             ctx.rotate(ang);
+            ctx.globalAlpha = HC ? 1 : wave;
             ctx.strokeStyle = accent;
             ctx.lineWidth = Math.max(1.8, sz * 0.34);
             ctx.beginPath();
@@ -1750,8 +1903,7 @@
             ctx.lineTo(sz * 0.45, 0);
             ctx.lineTo(-sz * 0.5, sz * 0.55);
             ctx.stroke();
-            ctx.rotate(-ang);
-            ctx.translate(-ax, -ay);
+            ctx.restore();
           }
           ctx.restore();
         }
@@ -1798,7 +1950,7 @@
         }
 
         // star-dust finger trail
-        if (st.ink.length > 1 && !demo) drawInk(ctx, accent, accent2, HC);
+        if (st.ink.length > 1 && !demo) drawInk(ctx, accent, accent2, warm, HC);
 
         // start star / resume star
         let starX;
@@ -1821,6 +1973,72 @@
           showStar = true;
         }
         if (showStar) drawStartStar(ctx, starX, starY, cur, resumeStar, accent, accent2, HC, CALM, tsec, nStrokes);
+      }
+
+      // completed-stroke light sweeps
+      if (!HC && !CALM && st.sweepFx.length) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const sw of st.sweepFx) {
+          const k = clamp(sw.t / sw.dur, 0, 1);
+          const t0 = Math.max(0, k - 0.22);
+          const t1 = Math.min(1, k + 0.04);
+          const pp = R.helpers.partialPath(st.ch, sw.stroke, t0, t1);
+          const pts = strokePx(pp);
+          if (pts.length < 2) continue;
+          const a = Math.sin(k * Math.PI);
+          tracePoly(ctx, pts);
+          ctx.strokeStyle = hexA(warm, 0.72 * a);
+          ctx.lineWidth = strokeW(sw.stroke) * 0.85;
+          ctx.stroke();
+          ctx.strokeStyle = hexA(accent2, 0.4 * a);
+          ctx.lineWidth = strokeW(sw.stroke) * 1.45;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // tactile finger-down ink-drop ripples
+      if (st.touchFx.length) {
+        ctx.save();
+        for (const fx0 of st.touchFx) {
+          const k = clamp(fx0.t / fx0.dur, 0, 1);
+          const px = m.ox + fx0.x * m.s;
+          const py = m.oy + fx0.y * m.s;
+          const rr = m.s * (fx0.hit ? 3 + 14 * (1 - Math.pow(1 - k, 2.4)) : 2.5 + 8 * (1 - Math.pow(1 - k, 2)));
+          ctx.globalAlpha = (1 - k) * (1 - k) * (HC ? 0.9 : fx0.hit ? 0.88 : 0.48);
+          ctx.strokeStyle = fx0.hit ? (HC ? '#ffe45c' : accent2) : (HC ? '#ffffff' : accent);
+          ctx.lineWidth = Math.max(1.2, (fx0.hit ? 2.6 : 1.6) * (1 - k * 0.7));
+          ctx.beginPath();
+          ctx.arc(px, py, rr, 0, TAU);
+          ctx.stroke();
+          if (fx0.hit && !HC && !CALM) {
+            ctx.globalAlpha = (1 - k) * 0.45;
+            ctx.fillStyle = warm;
+            ctx.beginPath();
+            ctx.arc(px, py, Math.max(1.5, m.s * 3.8 * (1 - k)), 0, TAU);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      // demo comet curved ribbon tail
+      if (demoState && !HC && st.demoTrail.length > 1) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 1; i < st.demoTrail.length; i++) {
+          const a = st.demoTrail[i - 1];
+          const b = st.demoTrail[i];
+          const u = i / st.demoTrail.length;
+          ctx.strokeStyle = hexA(accent2, 0.5 * u);
+          ctx.lineWidth = Math.max(2, strokeW(demoState.stroke) * 0.42 * u);
+          ctx.beginPath();
+          ctx.moveTo(m.ox + a.x * m.s, m.oy + a.y * m.s);
+          ctx.lineTo(m.ox + b.x * m.s, m.oy + b.y * m.s);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       // transient rings / flashes from stroke & glyph completion
@@ -1907,10 +2125,11 @@
       }
     }
 
-    function drawInk(ctx, accent, accent2, HC) {
+    function drawInk(ctx, accent, accent2, warm, HC) {
       const m = st.m;
       const ink = st.ink;
       if (!ink.length) return;
+      const coreCol = warm || '#fff7e0';
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
@@ -1929,12 +2148,14 @@
           const len = Math.hypot(bx - ax, by - ay);
           if (len > m.s * 14) continue;
           const fade = 0.42 + 0.58 * (i / ink.length);
+          const sp = b.speed == null ? 0.45 : b.speed;
+          const taper = 0.78 + (1 - sp) * 0.36;
           if (pass === 0) {
-            ctx.strokeStyle = b.on && a.on ? hexA(HC ? '#ffffff' : accent2, (b.on ? 0.36 : 0.26) * fade) : hexA('#ff8f8f', 0.3);
-            ctx.lineWidth = w * (b.on ? 2.35 : 1.6);
+            ctx.strokeStyle = b.on && a.on ? hexA(HC ? '#ffffff' : accent2, (b.on ? 0.38 : 0.26) * fade) : hexA('#ff8f8f', 0.3);
+            ctx.lineWidth = w * taper * (b.on ? 2.4 : 1.6);
           } else {
-            ctx.strokeStyle = b.on && a.on ? hexA(HC ? '#ffffff' : accent2, (b.on ? 0.62 : 0.5) * fade) : hexA('#ff8f8f', 0.55);
-            ctx.lineWidth = w * (b.on ? 0.95 : 0.8);
+            ctx.strokeStyle = b.on && a.on ? hexA(HC ? '#ffffff' : coreCol, (b.on ? 0.76 : 0.5) * fade) : hexA('#ff8f8f', 0.55);
+            ctx.lineWidth = w * taper * (b.on ? 0.88 : 0.75);
           }
           ctx.beginPath();
           ctx.moveTo(ax, ay);
@@ -2113,16 +2334,27 @@
         st.burstFx[i].t += dt;
         if (st.burstFx[i].t >= st.burstFx[i].dur) st.burstFx.splice(i, 1);
       }
+      for (let i = st.touchFx.length - 1; i >= 0; i--) {
+        st.touchFx[i].t += dt;
+        if (st.touchFx[i].t >= st.touchFx[i].dur) st.touchFx.splice(i, 1);
+      }
+      for (let i = st.sweepFx.length - 1; i >= 0; i--) {
+        st.sweepFx[i].t += dt;
+        if (st.sweepFx[i].t >= st.sweepFx[i].dur) st.sweepFx.splice(i, 1);
+      }
     }
 
     function updateDemo(dt, CALM) {
       if (!st.demo) return;
       const d = st.demo;
       d.t = Math.min(1, d.t + dt / d.dur);
+      const pd = R.helpers.pointAt(st.ch, d.stroke, d.t);
+      st.demoTrail.push({ x: pd.x, y: pd.y });
+      if (st.demoTrail.length > 26) st.demoTrail.shift();
       // sparkle trail behind the model comet
       if (!CALM && (d.t - st.demoSparkT > 0.035 || st.demoSparkT === 0)) {
         st.demoSparkT = d.t;
-        const p = R.helpers.pointAt(st.ch, d.stroke, d.t);
+        const p = pd;
         const fx = host.fxColors();
         for (let i = 0; i < 2; i++) {
           st.sparks.push({
@@ -2140,6 +2372,7 @@
       }
       if (d.t >= 1) {
         st.demo = null;
+        st.demoTrail = [];
         st.demoSparkT = 0;
         const res = bridge.step('demo');
         if (res.ok) st.S = bridge.state();

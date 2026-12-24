@@ -74,3 +74,35 @@
   교사 패널 seg 버튼 44px 한 줄 유지.
 - 검증: bun test 73 pass/0 fail, E2E 306 checks passed/0 failed, benchmark·benchmark-trace informed 100%.
 - shots-trace.mjs로 home/trace 스크린숏 재생성(병합 UI 반영).
+
+
+[2026-12-24] 병합 충돌 수정 · 필기 사운드 · 그래픽/애니메이션 강화 및 배포
+- 충돌·결함 수정:
+  * 홈 9카드 레이아웃 수정(game/style.css): 병합 후 누락된 sort-card 및 flex 8카드 규칙으로 인해
+    1440×900 데스크톱에서 하단 2카드(순서 도감·읽어주기)가 잘리던 문제를 3×3 균형 그리드로 해결,
+    모바일(390×844)도 이야기 전체 폭 + 2열 4쌍으로 한 화면에 9개 카드 모두 노출.
+  * CSS 로드 순서 충돌 해소(game/style.css → game/style-trace.css): style-trace.css가 AAA 관측 창·
+    유리 카드·반복 따라쓰기 스타일을 덮어쓰던 문제를 style-trace.css로 일원화해 정상 반영.
+  * SVG 아이콘 색상/방향 수정: .t-svg svg { fill: currentColor } 적용으로 검은색으로 나오던
+    별·속삭임·시범 아이콘을 테마/고대비 색으로 복원, 이전 버튼(#btn-trace-prev) 화살표 반전 제거(← 이전).
+  * trace.js onSettingsChange()·repeatGlyph() 시드 및 오디오 상태(lastDragSound/lastWriteSound/
+    lastOffSoundMs/midPlayedStroke) 초기화 통일, main.js syncControls() 조건 단순화,
+    teacher-modal 폭(860px) 및 힌트 1~5단계 버튼 한 줄 배치, package.json v1.5.0·docs/teacher-options.md 정합성 갱신.
+- 필기 사운드 추가(engine/garak-audio.js, game/trace.js, game/sort.js):
+  * 손가락/펜을 내릴 때 한지 위에 붓끝이 닿는 촉각 사운드(traceStart 강화 + 시작 별 밖 터치 시 traceTouch),
+    드래그 속도·진행도에 반응하는 연속 필기 마찰음(traceWrite), 획 중간 뗄 때 붓을 떼는 소리(traceLift),
+    글쇠 줄세우기 타일 터치음(sortTouch) 추가.
+- 그래픽·애니메이션 업그레이드(engine/garak-sky.js, game/trace.js, game/style*.css):
+  * 하늘: 밝은 별 회절 십자광, 지평선 성운 구름·등불 부유 애니메이션, 달 코로나/위치 최적화,
+    한옥 누각 배치 조정, 유성 꼬리 광채 강화, 차분한 화면(calm) 연동.
+  * 따라쓰기 캔버스: 관측 창 모서리 황동 아스트롤라베 장식, 부유 별가루(motes), 손가락 터치 잉크 파문(touchFx),
+    완성 획 빛 스윕(sweepFx), 시범 혜성 곡선 리본 꼬리(demoTrail), 진행 방향 셰브론 순차 웨이브,
+    속도 반응 캘리그라피 잉크 굵기, 완성 글자 회전 만다라·별자리 연결선.
+  * UI: 가나다 금빛 로고 시머(logoSheen)·히어로 오라 맥박·홈 카드 순차 등장·버튼 광택 스윕·
+    줄세우기 관측 창 프레임/자물쇠 팝/힌트 맥박·단계 체크 팝 애니메이션(모두 calm/고대비 대응),
+    대형 캔버스 backdrop-filter 최적화로 렌더 성능 개선.
+- 검증:
+  * bun scripts/build-i18n.mjs --check 통과(604키 × 2언어).
+  * bun test tests/ 73 pass / 0 fail.
+  * bun tests/e2e.mjs 306 checks passed / 0 failed.
+  * benchmark-trace.mjs · benchmark.mjs informed 100%, 오디오 스모크 테스트 통과, 최신 스크린숏 재생성.
